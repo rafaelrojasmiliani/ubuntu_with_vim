@@ -328,7 +328,7 @@ jobs:
       file_name: "freecad_daily.dockerfile"
       base_image: "rafa606/moveit-vim:jazzy"
       image_name: "rafa606/freecad-ros:jazzy"
-      file_triggers: '["configfiles/install_msvc.bash"]'
+      file_triggers: '[]'
     secrets:
       DOCKER_USERNAME: ${{ secrets.DOCKER_USERNAME }}
       DOCKER_PASSWORD: ${{ secrets.DOCKER_PASSWORD }}

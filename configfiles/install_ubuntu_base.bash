@@ -96,6 +96,14 @@ main() {
             zenity
 
     DISTRIB_RELEASE=$(lsb_release -sr 2>/dev/null)
+    SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+    VERSION_FILE="${SCRIPT_DIR}/versions/ubuntu-${DISTRIB_RELEASE}.bash"
+    if [[ -f "$VERSION_FILE" ]]; then
+        source "$VERSION_FILE"
+    else
+        echo "Warning: $VERSION_FILE not found, falling back to ubuntu-20.04.bash" >&2
+        source "${SCRIPT_DIR}/versions/ubuntu-20.04.bash"
+    fi
 
     # --------------------
     # install latest cmake
@@ -104,7 +112,7 @@ main() {
     test -f /usr/share/doc/kitware-archive-keyring/copyright ||
         wget -O - https://apt.kitware.com/keys/kitware-archive-latest.asc 2>/dev/null | gpg --dearmor - | sudo tee /usr/share/keyrings/kitware-archive-keyring.gpg >/dev/null
 
-    if [[ ${DISTRIB_RELEASE%%.*} -le 24 ]]; then
+    if [[ "$USE_KITWARE_REPO" == "true" ]]; then
         echo "deb [signed-by=/usr/share/keyrings/kitware-archive-keyring.gpg] https://apt.kitware.com/ubuntu/ $(lsb_release -cs) main" | sudo tee /etc/apt/sources.list.d/kitware.list >/dev/null
     fi
 
@@ -120,64 +128,24 @@ main() {
     test -f /usr/share/doc/kitware-archive-keyring/copyright ||
         rm /usr/share/keyrings/kitware-archive-keyring.gpg
 
-    if [[ ${DISTRIB_RELEASE%%.*} -le 24 ]]; then
+    if [[ "$USE_KITWARE_REPO" == "true" ]]; then
         rm /etc/apt/sources.list.d/kitware.list
     fi
     apt-get update
+
     # --------------------
-    # Install libasan
+    # Install version-specific apt packages
     # -------------------
-    if [[ ${DISTRIB_RELEASE%%.*} -le 24 ]]; then
+    if [[ ${#EXTRA_APT_PACKAGES[@]} -gt 0 ]]; then
         DEBIAN_FRONTEND=noninteractive apt-get install \
             -y --no-install-recommends -o Dpkg::Options::="--force-confnew" \
-            libasan5
-    else
-        DEBIAN_FRONTEND=noninteractive apt-get install \
-            -y --no-install-recommends -o Dpkg::Options::="--force-confnew" \
-            libasan6
+            "${EXTRA_APT_PACKAGES[@]}"
     fi
 
     # --------------------
-    # Install kotlin
+    # Install latest vim from PPA (older Ubuntu releases)
     # -------------------
-    if [[ ${DISTRIB_RELEASE%%.*} -ge 22 ]]; then
-        DEBIAN_FRONTEND=noninteractive apt-get install \
-            -y --no-install-recommends -o Dpkg::Options::="--force-confnew" \
-            kotlin
-    fi
-    # --------------------
-    # Install oudated dependencies for older ubuntu versions
-    # -------------------
-    if [[ ${DISTRIB_RELEASE%%.*} -lt 24 ]]; then
-        DEBIAN_FRONTEND=noninteractive apt-get install \
-            -y --no-install-recommends -o Dpkg::Options::="--force-confnew" \
-            libkdl-parser-dev lsb-core
-    fi
-    # --------------------
-    # Install netcat
-    # -------------------
-    if [[ ${DISTRIB_RELEASE%%.*} -ge 24 ]]; then
-        DEBIAN_FRONTEND=noninteractive apt-get install \
-            -y --no-install-recommends -o Dpkg::Options::="--force-confnew" \
-            netcat-openbsd \
-            ncat
-    else
-        DEBIAN_FRONTEND=noninteractive apt-get install \
-            -y --no-install-recommends -o Dpkg::Options::="--force-confnew" \
-            netcat
-    fi
-
-    # --------------------
-    # Install latest vim
-    # -------------------
-    if [[ ${DISTRIB_RELEASE%%.*} -ge 24 ]]; then
-        DEBIAN_FRONTEND=noninteractive apt-get install \
-            -y --no-install-recommends -o Dpkg::Options::="--force-confnew" \
-            vim-gtk3
-    else
-        DEBIAN_FRONTEND=noninteractive apt-get install \
-            -y --no-install-recommends -o Dpkg::Options::="--force-confnew" \
-            vim-gtk
+    if [[ "$INSTALL_VIM_PPA" == "true" ]]; then
         echo -ne '\n' | apt-add-repository ppa:jonathonf/vim
         apt-get update &&
             DEBIAN_FRONTEND=noninteractive apt-get install \
@@ -258,18 +226,12 @@ main() {
 
     chmod +x /usr/bin/shfmt
 
-    if [[ ${DISTRIB_RELEASE%%.*} -lt 22 ]]; then
-        DEBIAN_FRONTEND=noninteractive apt-get install \
-            -y --no-install-recommends -o \
-            Dpkg::Options::="--force-confnew" python3.8-venv
-    fi
-
     # ----------------------
     # Install latest clang
     # ----------------------
 
-    if [[ ${DISTRIB_RELEASE%%.*} -ge 26 ]]; then
-        clang_version=22
+    if [[ -n "$CLANG_APT_VERSION" ]]; then
+        clang_version="$CLANG_APT_VERSION"
         DEBIAN_FRONTEND=noninteractive apt-get install \
             -y --no-install-recommends -o Dpkg::Options::="--force-confnew" \
             clang-$clang_version \
@@ -309,7 +271,7 @@ main() {
     # ---------------------------------------------
     # --- Install pinocchio -----------------------
     # ---------------------------------------------
-    if [[ ${DISTRIB_RELEASE%%.*} -ge 24 ]]; then
+    if [[ "$INSTALL_PINOCCHIO" == "true" ]]; then
 
         install -d -m 0755 /etc/apt/keyrings
 
@@ -345,7 +307,7 @@ main() {
     echo 'source /opt/nvm/nvm.sh' >>/etc/bash.bashrc
     npm install -g --save-dev --save-exact htmlhint prettier fixjson
 
-    if [[ ${DISTRIB_RELEASE%%.*} -lt 24 ]]; then
+    if [[ "$INSTALL_PYTHON_TOOLS_VIA_PIP" == "true" ]]; then
         pip3 install --no-cache-dir \
             autopep8 \
             cmake-format \
@@ -358,17 +320,6 @@ main() {
             scipy \
             matplotlib \
             bashate
-    else
-        apt-get update &&
-            DEBIAN_FRONTEND=noninteractive apt-get install \
-                -y --no-install-recommends -o Dpkg::Options::="--force-confnew" \
-                python3-autopep8 \
-                cmake-format \
-                flake8 \
-                python3-pip-whl \
-                python3-pipdeptree python3-sympy python3-pandas python3-tk python3-scipy \
-                python3-matplotlib python3-bashate libyaml-cpp-dev
-
     fi
 
     # ----------------------
@@ -479,7 +430,7 @@ main() {
 
     # --------------------------
     # --- Install glogal tag finder
-    if [[ ${DISTRIB_RELEASE%%.*} -le 24 ]]; then
+    if [[ "$INSTALL_GNU_GLOBAL" == "true" ]]; then
         cd /
         wget https://ftp.gnu.org/pub/gnu/global/global-6.6.14.tar.gz
         tar xzf global-6.6.14.tar.gz

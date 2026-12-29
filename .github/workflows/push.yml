@@ -59,7 +59,7 @@ jobs:
       base_image: "rafa606/ubuntu:${{ matrix.ubuntu }}"
       image_name: "rafa606/ros:${{ matrix.distro }}"
       ros_distro: "${{ matrix.distro }}"
-      file_triggers: '["configfiles/install_ros_packages.bash"]'
+      file_triggers: '["configfiles/install_ros_packages.bash", "configfiles/versions/ros-${{ matrix.distro }}.bash"]'
       final_image_name: "rafa606/ros-vim:${{ matrix.distro }}"
       ycm_file: "${{ matrix.ycm_file }}"
     secrets:

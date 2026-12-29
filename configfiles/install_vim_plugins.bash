@@ -21,7 +21,7 @@ fi
 
 main() {
     set -xeu
-    DISTRIB_RELEASE=$(lsb_release -sr 2>/dev/null)
+    export PIP_BREAK_SYSTEM_PACKAGES=1
     for plugin in ${plugins[@]}; do
         git clone --recurse-submodules -j$(nproc) $plugin \
             /etc/vim/bundle/$(echo $(basename $plugin) | sed 's/\.git//')
@@ -37,11 +37,7 @@ main() {
     rm -rf $(find /etc/vim/bundle -type f \( -name "*.a" -o -name "*.o" \))
     rm -rf $(find /etc/vim/bundle -type d -name ".git")
 
-    if [[ ${DISTRIB_RELEASE%%.*} -ge 24 ]]; then
-        pip3 install --no-cache-dir --break-system-packages python-ctags3
-    else
-        pip3 install --no-cache-dir python-ctags3
-    fi
+    pip3 install --no-cache-dir python-ctags3
 
 }
 

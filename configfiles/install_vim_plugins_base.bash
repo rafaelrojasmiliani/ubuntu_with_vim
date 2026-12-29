@@ -59,6 +59,7 @@ plugins=(
 
 main() {
     set -xeu
+    export PIP_BREAK_SYSTEM_PACKAGES=1
     for plugin in ${plugins[@]}; do
         git clone --recurse-submodules -j8 $plugin \
             /etc/vim/bundle/$(echo $(basename $plugin) | sed 's/\.git//')
@@ -98,11 +99,7 @@ main() {
     cd lsp-examples
     python3 ./install.py --enable-bash --enable-cmake --enable-docker
 
-    if [[ ${DISTRIB_RELEASE%%.*} -ge 24 ]]; then
-        pip3 install --no-cache-dir --break-system-packages fortls
-    else
-        pip3 install --no-cache-dir fortls
-    fi
+    pip3 install --no-cache-dir fortls
 
     # ---- remove unused stuff
     rm -rf $(find /etc/vim/bundle -type f \( -name "*.a" -o -name "*.o" \))

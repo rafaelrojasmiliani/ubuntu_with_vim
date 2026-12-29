@@ -2,6 +2,7 @@
 
 main() {
     set -xeu
+    export PIP_BREAK_SYSTEM_PACKAGES=1
     echo 'Etc/UTC' >/etc/timezone &&
         ln -s /usr/share/zoneinfo/Etc/UTC /etc/localtime &&
         apt-get update &&
@@ -464,32 +465,17 @@ main() {
     # --------------------------
     # --- Install rst formatter and linter
     # --------------------------
-
-    if [[ ${DISTRIB_RELEASE%%.*} -ge 24 ]]; then
-        pip3 install --no-cache-dir --user --break-system-packages rstcheck[sphinx] rstfmt
-    else
-        pip3 install --no-cache-dir rstcheck[sphinx] rstfmt
-    fi
+    pip3 install --no-cache-dir rstcheck[sphinx] rstfmt
 
     # --------------------------
     # --- Install pygments  generic syntax highlighter
     # --------------------------
-
-    if [[ ${DISTRIB_RELEASE%%.*} -ge 24 ]]; then
-        pip3 install --no-cache-dir --user --break-system-packages pygments
-    else
-        pip3 install --no-cache-dir pygments
-    fi
+    pip3 install --no-cache-dir pygments
 
     # --------------------------
     # --- Install yamllint to lint yaml files
     # --------------------------
-
-    if [[ ${DISTRIB_RELEASE%%.*} -ge 24 ]]; then
-        pip3 install --no-cache-dir --user --break-system-packages yamllint
-    else
-        pip3 install --no-cache-dir yamllint
-    fi
+    pip3 install --no-cache-dir yamllint
 
     # --------------------------
     # --- Install glogal tag finder
@@ -511,11 +497,7 @@ main() {
     apt-get clean
     rm -rf /var/lib/apt/lists/*
 
-    if [[ ${DISTRIB_RELEASE%%.*} -ge 24 ]]; then
-        pip3 install --no-cache-dir --user --break-system-packages setuptools jira
-    else
-        pip3 install --no-cache-dir setuptools jira
-    fi
+    pip3 install --no-cache-dir setuptools jira
 }
 
 main

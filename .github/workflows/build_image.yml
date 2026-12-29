@@ -155,6 +155,9 @@ jobs:
           echo gdbinit=$(date     -d "$(git log -1 --format=%cd --date=iso -- ./configfiles/gdbinit)" +%s) >> $GITHUB_OUTPUT
           echo cmake_kits=$(date  -d "$(git log -1 --format=%cd --date=iso -- ./configfiles/cmake_kits.cmake)" +%s) >> $GITHUB_OUTPUT
           echo bashrc=$(date      -d "$(git log -1 --format=%cd --date=iso -- ./configfiles/bashrc)" +%s) >> $GITHUB_OUTPUT
+          echo after_vim=$(date   -d "$(git log -1 --format=%cd --date=iso -- ./configfiles/after.vim)" +%s) >> $GITHUB_OUTPUT
+          echo gitconfig=$(date   -d "$(git log -1 --format=%cd --date=iso -- ./configfiles/gitconfig)" +%s) >> $GITHUB_OUTPUT
+          echo printers=$(date    -d "$(git log -1 --format=%cd --date=iso -- ./configfiles/printers.py)" +%s) >> $GITHUB_OUTPUT
           echo vim_plugins=$(date -d "$(git log -1 --format=%cd --date=iso -- ./configfiles/install_vim_plugins.bash)" +%s) >> $GITHUB_OUTPUT
 
       - name: login to dockerhub
@@ -166,6 +169,9 @@ jobs:
           steps.modify_date.outputs.image < steps.modify_date.outputs.gdbinit ||
           steps.modify_date.outputs.image < steps.modify_date.outputs.cmake_kits ||
           steps.modify_date.outputs.image < steps.modify_date.outputs.bashrc ||
+          steps.modify_date.outputs.image < steps.modify_date.outputs.after_vim ||
+          steps.modify_date.outputs.image < steps.modify_date.outputs.gitconfig ||
+          steps.modify_date.outputs.image < steps.modify_date.outputs.printers ||
           steps.modify_date.outputs.image < steps.modify_date.outputs.vim_plugins ||
           steps.modify_date.outputs.image < steps.modify_date.outputs.base_image
         uses: docker/login-action@v3
@@ -182,6 +188,9 @@ jobs:
           steps.modify_date.outputs.image < steps.modify_date.outputs.gdbinit ||
           steps.modify_date.outputs.image < steps.modify_date.outputs.cmake_kits ||
           steps.modify_date.outputs.image < steps.modify_date.outputs.bashrc ||
+          steps.modify_date.outputs.image < steps.modify_date.outputs.after_vim ||
+          steps.modify_date.outputs.image < steps.modify_date.outputs.gitconfig ||
+          steps.modify_date.outputs.image < steps.modify_date.outputs.printers ||
           steps.modify_date.outputs.image < steps.modify_date.outputs.vim_plugins ||
           steps.modify_date.outputs.image < steps.modify_date.outputs.base_image
         uses: docker/setup-buildx-action@master
@@ -195,6 +204,9 @@ jobs:
           steps.modify_date.outputs.image < steps.modify_date.outputs.gdbinit ||
           steps.modify_date.outputs.image < steps.modify_date.outputs.cmake_kits ||
           steps.modify_date.outputs.image < steps.modify_date.outputs.bashrc ||
+          steps.modify_date.outputs.image < steps.modify_date.outputs.after_vim ||
+          steps.modify_date.outputs.image < steps.modify_date.outputs.gitconfig ||
+          steps.modify_date.outputs.image < steps.modify_date.outputs.printers ||
           steps.modify_date.outputs.image < steps.modify_date.outputs.vim_plugins ||
           steps.modify_date.outputs.image < steps.modify_date.outputs.base_image
         uses: docker/build-push-action@master

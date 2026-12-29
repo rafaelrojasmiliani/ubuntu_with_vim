@@ -16,12 +16,25 @@ on:
       file_name: # Name of the docker file used to build the base image
         required: true
         type: string
-      base_image: # Name of the base image
-        required: true
+      base_image: # Name of the base image (passed as BASEIMAGE build-arg; may be empty for Dockerfiles without that ARG)
+        required: false
         type: string
+        default: ""
       ros_distro: # ROS ros_distro in case of building a ROS image
         required: false
         type: string
+      platforms: # Target platforms for buildx (empty = runner default)
+        required: false
+        type: string
+        default: ""
+      target: # Build stage to target (empty = final stage)
+        required: false
+        type: string
+        default: ""
+      extra_build_args: # Additional multiline KEY=VALUE build args
+        required: false
+        type: string
+        default: ""
       file_triggers: # Files that if modified trigger the build of the image
         required: true
         type: string
@@ -66,8 +79,11 @@ jobs:
           set -xeu
           should_rebuild=false
           image_time=$(date -d "$(curl -s https://hub.docker.com/v2/repositories/$(echo "$IMAGE_NAME" | sed 's/:/\/tags\//') | jq -r '.last_updated')" +%s 2>/dev/null || echo 0)
-          base_repo=$(echo "$BASE_IMAGE" | grep -q '/' && echo "$BASE_IMAGE" || echo "library/$BASE_IMAGE")
-          base_image_time=$(date -d "$(curl -s https://hub.docker.com/v2/repositories/$(echo "$base_repo" | sed 's/:/\/tags\//') | jq -r '.last_updated')" +%s 2>/dev/null || echo 0)
+          base_image_time=0
+          if [ -n "$BASE_IMAGE" ]; then
+            base_repo=$(echo "$BASE_IMAGE" | grep -q '/' && echo "$BASE_IMAGE" || echo "library/$BASE_IMAGE")
+            base_image_time=$(date -d "$(curl -s https://hub.docker.com/v2/repositories/$(echo "$base_repo" | sed 's/:/\/tags\//') | jq -r '.last_updated')" +%s 2>/dev/null || echo 0)
+          fi
 
           if [ "$image_time" -lt "$base_image_time" ]; then
             echo "Base image $BASE_IMAGE updated at $base_image_time (image: $image_time). Triggering rebuild."
@@ -101,6 +117,12 @@ jobs:
           username: ${{ secrets.DOCKER_USERNAME }}
           password: ${{ secrets.DOCKER_PASSWORD }}
 
+      - name: Set up QEMU
+        if: steps.check_rebuild.outputs.should_rebuild == 'true' && contains(inputs.platforms, 'arm64')
+        uses: docker/setup-qemu-action@v3
+        with:
+          platforms: arm64
+
       - name: Set up Docker Buildx
         if: steps.check_rebuild.outputs.should_rebuild == 'true'
         uses: docker/setup-buildx-action@v3
@@ -111,10 +133,13 @@ jobs:
         with:
           tags: ${{ inputs.image_name }}
           file: ${{ inputs.file_name }}
+          platforms: ${{ inputs.platforms }}
+          target: ${{ inputs.target }}
           push: true
           build-args: |
-            BASEIMAGE=${{ inputs.base_image }}
+            ${{ inputs.base_image != '' && format('BASEIMAGE={0}', inputs.base_image) || '' }}
             ${{ inputs.ros_distro != '' && format('DISTRO={0}', inputs.ros_distro) || '' }}
+            ${{ inputs.extra_build_args }}
 
   # --------------------------------------------------------------
   # --------------------------------------------------------------

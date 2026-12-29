@@ -55,72 +55,58 @@ jobs:
         with:
           fetch-depth: "0"
 
-      - name: Check last modified time of image in registry
-        id: modify_date
+      - name: Check if image needs rebuild
+        id: check_rebuild
         env:
           IMAGE_NAME: ${{ inputs.image_name }}
           BASE_IMAGE: ${{ inputs.base_image }}
           FILE_NAME: ${{ inputs.file_name }}
-        run: |
-          set -xeu
-          echo image=$(date -d "$(curl -s https://hub.docker.com/v2/repositories/$(echo "$IMAGE_NAME" | sed 's/:/\/tags\//') | jq -r '.last_updated')" +%s 2>/dev/null || echo 0) >> $GITHUB_OUTPUT
-          base_repo=$(echo "$BASE_IMAGE" | grep -q '/' && echo "$BASE_IMAGE" || echo "library/$BASE_IMAGE")
-          echo base_image=$(date -d "$(curl -s https://hub.docker.com/v2/repositories/$(echo "$base_repo" | sed 's/:/\/tags\//') | jq -r '.last_updated')" +%s 2>/dev/null || echo 0) >> $GITHUB_OUTPUT
-          echo dockerfile=$(date -d "$(git log -1 --format=%cd --date=iso -- "$FILE_NAME")" +%s) >> $GITHUB_OUTPUT
-
-      - name: Check modified times of trigger files
-        id: trigger_files
-        env:
-          IMAGE_TIMESTAMP: ${{ steps.modify_date.outputs.image }}
           FILE_TRIGGERS: ${{ inputs.file_triggers }}
         run: |
           set -xeu
           should_rebuild=false
-          image_time=${IMAGE_TIMESTAMP}
-          echo "Checking date of file modifications agains Image time: $image_time"
-          clean_triggers=$(echo "$FILE_TRIGGERS" | tr -d '[]",')
-          for file in $clean_triggers ; do
-            # GitHub Actions outputs strings with quotes. Strip them and brackets.
-            file_time=$(date -d "$(git log -1 --format=%cd --date=iso -- "$file")" +%s)
-            echo "File: $file => $file_time"
-            if [ "$image_time" -lt "$file_time" ]; then
-              echo "File $file modified after image build at time $file_time. Triggering rebuild."
-              commit_hash=$(git log -1 --format=%H -- "$file")
-              echo "------------------------------"
-              echo "------------------------------"
-              echo "Last commit modifying $file: $commit_hash"
-              git show --format= -- "$commit_hash" -- "$file"
-              echo "------------------------------"
-              echo "------------------------------"
-              should_rebuild=true
-              break
-            fi
-          done
+          image_time=$(date -d "$(curl -s https://hub.docker.com/v2/repositories/$(echo "$IMAGE_NAME" | sed 's/:/\/tags\//') | jq -r '.last_updated')" +%s 2>/dev/null || echo 0)
+          base_repo=$(echo "$BASE_IMAGE" | grep -q '/' && echo "$BASE_IMAGE" || echo "library/$BASE_IMAGE")
+          base_image_time=$(date -d "$(curl -s https://hub.docker.com/v2/repositories/$(echo "$base_repo" | sed 's/:/\/tags\//') | jq -r '.last_updated')" +%s 2>/dev/null || echo 0)
+
+          if [ "$image_time" -lt "$base_image_time" ]; then
+            echo "Base image $BASE_IMAGE updated at $base_image_time (image: $image_time). Triggering rebuild."
+            should_rebuild=true
+          fi
+
+          if [ "$should_rebuild" = "false" ]; then
+            clean_triggers=$(echo "$FILE_TRIGGERS" | tr -d '[]",')
+            for file in "$FILE_NAME" $clean_triggers; do
+              file_time=$(date -d "$(git log -1 --format=%cd --date=iso -- "$file")" +%s)
+              echo "File: $file => $file_time"
+              if [ "$image_time" -lt "$file_time" ]; then
+                echo "File $file modified after image build at time $file_time. Triggering rebuild."
+                commit_hash=$(git log -1 --format=%H -- "$file")
+                echo "------------------------------"
+                echo "Last commit modifying $file: $commit_hash"
+                git show --format= -- "$commit_hash" -- "$file"
+                echo "------------------------------"
+                should_rebuild=true
+                break
+              fi
+            done
+          fi
 
           echo "should_rebuild=$should_rebuild" >> $GITHUB_OUTPUT
 
       - name: Login to DockerHub
-        if: |
-          steps.modify_date.outputs.image < steps.modify_date.outputs.dockerfile ||
-          steps.modify_date.outputs.image < steps.modify_date.outputs.base_image ||
-          steps.trigger_files.outputs.should_rebuild == 'true'
+        if: steps.check_rebuild.outputs.should_rebuild == 'true'
         uses: docker/login-action@v3
         with:
           username: ${{ secrets.DOCKER_USERNAME }}
           password: ${{ secrets.DOCKER_PASSWORD }}
 
       - name: Set up Docker Buildx
-        if: |
-          steps.modify_date.outputs.image < steps.modify_date.outputs.dockerfile ||
-          steps.modify_date.outputs.image < steps.modify_date.outputs.base_image ||
-          steps.trigger_files.outputs.should_rebuild == 'true'
+        if: steps.check_rebuild.outputs.should_rebuild == 'true'
         uses: docker/setup-buildx-action@v3
 
       - name: Build and push image
-        if: |
-          steps.modify_date.outputs.image < steps.modify_date.outputs.dockerfile ||
-          steps.modify_date.outputs.image < steps.modify_date.outputs.base_image ||
-          steps.trigger_files.outputs.should_rebuild == 'true'
+        if: steps.check_rebuild.outputs.should_rebuild == 'true'
         uses: docker/build-push-action@v6
         with:
           tags: ${{ inputs.image_name }}
@@ -152,77 +138,62 @@ jobs:
         with:
           fetch-depth: "0"
 
-      - name: Check last modified time of image in registry
-        id: modify_date
+      - name: Check if final image needs rebuild
+        id: check_rebuild
         env:
           FINAL_IMAGE_NAME: ${{ inputs.final_image_name }}
           IMAGE_NAME: ${{ inputs.image_name }}
           YCM_FILE: ${{ inputs.ycm_file }}
         run: |
           set -xeu
-          echo image=$(date -d "$(curl -s https://hub.docker.com/v2/repositories/$(echo "$FINAL_IMAGE_NAME" | sed 's/:/\/tags\//') | jq -r '.last_updated')" +%s 2>/dev/null || echo 0) >> $GITHUB_OUTPUT
-          echo base_image=$(date -d "$(curl -s https://hub.docker.com/v2/repositories/$(echo "$IMAGE_NAME" | sed 's/:/\/tags\//') | jq -r '.last_updated')" +%s 2>/dev/null || echo 0) >> $GITHUB_OUTPUT
-          echo dockerfile=$(date -d "$(git log -1 --format=%cd --date=iso -- cpp_vim.dockerfile)" +%s) >> $GITHUB_OUTPUT
-          echo vimrc=$(date       -d "$(git log -1 --format=%cd --date=iso -- ./configfiles/vimrc)" +%s) >> $GITHUB_OUTPUT
-          echo ycm=$(date         -d "$(git log -1 --format=%cd --date=iso -- "$YCM_FILE")" +%s) >> $GITHUB_OUTPUT
-          echo ctags=$(date       -d "$(git log -1 --format=%cd --date=iso -- ./configfiles/ctags)" +%s) >> $GITHUB_OUTPUT
-          echo gdbinit=$(date     -d "$(git log -1 --format=%cd --date=iso -- ./configfiles/gdbinit)" +%s) >> $GITHUB_OUTPUT
-          echo cmake_kits=$(date  -d "$(git log -1 --format=%cd --date=iso -- ./configfiles/cmake_kits.cmake)" +%s) >> $GITHUB_OUTPUT
-          echo bashrc=$(date      -d "$(git log -1 --format=%cd --date=iso -- ./configfiles/bashrc)" +%s) >> $GITHUB_OUTPUT
-          echo after_vim=$(date   -d "$(git log -1 --format=%cd --date=iso -- ./configfiles/after.vim)" +%s) >> $GITHUB_OUTPUT
-          echo gitconfig=$(date   -d "$(git log -1 --format=%cd --date=iso -- ./configfiles/gitconfig)" +%s) >> $GITHUB_OUTPUT
-          echo printers=$(date    -d "$(git log -1 --format=%cd --date=iso -- ./configfiles/printers.py)" +%s) >> $GITHUB_OUTPUT
-          echo vim_plugins=$(date -d "$(git log -1 --format=%cd --date=iso -- ./configfiles/install_vim_plugins.bash)" +%s) >> $GITHUB_OUTPUT
+          should_rebuild=false
+          image_time=$(date -d "$(curl -s https://hub.docker.com/v2/repositories/$(echo "$FINAL_IMAGE_NAME" | sed 's/:/\/tags\//') | jq -r '.last_updated')" +%s 2>/dev/null || echo 0)
+          base_image_time=$(date -d "$(curl -s https://hub.docker.com/v2/repositories/$(echo "$IMAGE_NAME" | sed 's/:/\/tags\//') | jq -r '.last_updated')" +%s 2>/dev/null || echo 0)
+
+          if [ "$image_time" -lt "$base_image_time" ]; then
+            echo "Base image $IMAGE_NAME updated at $base_image_time (image: $image_time). Triggering rebuild."
+            should_rebuild=true
+          fi
+
+          if [ "$should_rebuild" = "false" ]; then
+            for file in \
+              cpp_vim.dockerfile \
+              ./configfiles/vimrc \
+              "$YCM_FILE" \
+              ./configfiles/ctags \
+              ./configfiles/gdbinit \
+              ./configfiles/cmake_kits.cmake \
+              ./configfiles/bashrc \
+              ./configfiles/after.vim \
+              ./configfiles/gitconfig \
+              ./configfiles/printers.py \
+              ./configfiles/install_vim_plugins.bash
+            do
+              file_time=$(date -d "$(git log -1 --format=%cd --date=iso -- "$file")" +%s)
+              echo "File: $file => $file_time"
+              if [ "$image_time" -lt "$file_time" ]; then
+                echo "File $file modified after image build at time $file_time. Triggering rebuild."
+                should_rebuild=true
+                break
+              fi
+            done
+          fi
+
+          echo "should_rebuild=$should_rebuild" >> $GITHUB_OUTPUT
 
       - name: login to dockerhub
-        if: |
-          steps.modify_date.outputs.image < steps.modify_date.outputs.dockerfile ||
-          steps.modify_date.outputs.image < steps.modify_date.outputs.vimrc ||
-          steps.modify_date.outputs.image < steps.modify_date.outputs.ycm ||
-          steps.modify_date.outputs.image < steps.modify_date.outputs.ctags ||
-          steps.modify_date.outputs.image < steps.modify_date.outputs.gdbinit ||
-          steps.modify_date.outputs.image < steps.modify_date.outputs.cmake_kits ||
-          steps.modify_date.outputs.image < steps.modify_date.outputs.bashrc ||
-          steps.modify_date.outputs.image < steps.modify_date.outputs.after_vim ||
-          steps.modify_date.outputs.image < steps.modify_date.outputs.gitconfig ||
-          steps.modify_date.outputs.image < steps.modify_date.outputs.printers ||
-          steps.modify_date.outputs.image < steps.modify_date.outputs.vim_plugins ||
-          steps.modify_date.outputs.image < steps.modify_date.outputs.base_image
+        if: steps.check_rebuild.outputs.should_rebuild == 'true'
         uses: docker/login-action@v3
         with:
           username: ${{ secrets.DOCKER_USERNAME }}
           password: ${{ secrets.DOCKER_PASSWORD }}
 
       - name: Set up Docker Buildx
-        if: |
-          steps.modify_date.outputs.image < steps.modify_date.outputs.dockerfile ||
-          steps.modify_date.outputs.image < steps.modify_date.outputs.vimrc ||
-          steps.modify_date.outputs.image < steps.modify_date.outputs.ycm ||
-          steps.modify_date.outputs.image < steps.modify_date.outputs.ctags ||
-          steps.modify_date.outputs.image < steps.modify_date.outputs.gdbinit ||
-          steps.modify_date.outputs.image < steps.modify_date.outputs.cmake_kits ||
-          steps.modify_date.outputs.image < steps.modify_date.outputs.bashrc ||
-          steps.modify_date.outputs.image < steps.modify_date.outputs.after_vim ||
-          steps.modify_date.outputs.image < steps.modify_date.outputs.gitconfig ||
-          steps.modify_date.outputs.image < steps.modify_date.outputs.printers ||
-          steps.modify_date.outputs.image < steps.modify_date.outputs.vim_plugins ||
-          steps.modify_date.outputs.image < steps.modify_date.outputs.base_image
+        if: steps.check_rebuild.outputs.should_rebuild == 'true'
         uses: docker/setup-buildx-action@v3
 
       - name: Build and push image
-        if: |
-          steps.modify_date.outputs.image < steps.modify_date.outputs.dockerfile ||
-          steps.modify_date.outputs.image < steps.modify_date.outputs.vimrc ||
-          steps.modify_date.outputs.image < steps.modify_date.outputs.ycm ||
-          steps.modify_date.outputs.image < steps.modify_date.outputs.ctags ||
-          steps.modify_date.outputs.image < steps.modify_date.outputs.gdbinit ||
-          steps.modify_date.outputs.image < steps.modify_date.outputs.cmake_kits ||
-          steps.modify_date.outputs.image < steps.modify_date.outputs.bashrc ||
-          steps.modify_date.outputs.image < steps.modify_date.outputs.after_vim ||
-          steps.modify_date.outputs.image < steps.modify_date.outputs.gitconfig ||
-          steps.modify_date.outputs.image < steps.modify_date.outputs.printers ||
-          steps.modify_date.outputs.image < steps.modify_date.outputs.vim_plugins ||
-          steps.modify_date.outputs.image < steps.modify_date.outputs.base_image
+        if: steps.check_rebuild.outputs.should_rebuild == 'true'
         uses: docker/build-push-action@v6
         with:
           tags: ${{ inputs.final_image_name }}

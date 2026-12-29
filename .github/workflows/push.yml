@@ -342,7 +342,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: checkout code
-        uses: actions/checkout@master
+        uses: actions/checkout@v4
         with:
           fetch-depth: "0"
       - name: Set and use variable
@@ -392,7 +392,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: checkout code
-        uses: actions/checkout@master
+        uses: actions/checkout@v4
         with:
           fetch-depth: "0"
       - name: Set and use variable
@@ -433,7 +433,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: checkout code
-        uses: actions/checkout@master
+        uses: actions/checkout@v4
         with:
           fetch-depth: "0"
       - name: Set and use variable

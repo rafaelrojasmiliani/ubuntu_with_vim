@@ -9,8 +9,25 @@ main() {
         exit 1
     fi
 
-    if [[ "${ROS_DISTRO}" =~ \
-        ^(kinetic|melodic|noetic)$ ]]; then
+    if [[ "${ROS_DISTRO}" =~ ^(kinetic|melodic|noetic)$ ]]; then
+        IS_ROS1=true
+        ROSDEP_PACKAGE="python3-rosdep"
+    else
+        IS_ROS1=false
+        ROSDEP_PACKAGE="python3-rosdep2"
+    fi
+
+    GAZEBO_PACKAGES=("ros-${ROS_DISTRO}-gazebo-ros")
+    DISTRO_EXTRA_PACKAGES=()
+    post_install_distro() { :; }
+
+    SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+    VERSION_FILE="${SCRIPT_DIR}/versions/ros-${ROS_DISTRO}.bash"
+    if [[ -f "$VERSION_FILE" ]]; then
+        source "$VERSION_FILE"
+    fi
+
+    if [[ "$IS_ROS1" == "true" ]]; then
 
         ## Remove ifopt only in ros1
         rm -rf /usr/share/ifopt/
@@ -25,24 +42,17 @@ main() {
 
         DEBIAN_FRONTEND=noninteractive apt-get install \
             -y --no-install-recommends -o Dpkg::Options::="--force-confnew" \
-            python3-rosdep
+            "$ROSDEP_PACKAGE"
 
     else
 
         curl -sSL https://raw.githubusercontent.com/ros/rosdistro/master/ros.key -o /usr/share/keyrings/ros-archive-keyring.gpg
         echo "deb [arch=$(dpkg --print-architecture) signed-by=/usr/share/keyrings/ros-archive-keyring.gpg] http://packages.ros.org/ros2/ubuntu $(. /etc/os-release && echo $(lsb_release -cs)) main" | sudo tee /etc/apt/sources.list.d/ros2.list >/dev/null
 
-        if [ $ROS_DISTRO = "jazzy" ]; then
-            apt-get update
-            DEBIAN_FRONTEND=noninteractive apt-get install \
-                -y --no-install-recommends -o Dpkg::Options::="--force-confnew" \
-                python3-rosdep
-        else
-            apt-get update
-            DEBIAN_FRONTEND=noninteractive apt-get install \
-                -y --no-install-recommends -o Dpkg::Options::="--force-confnew" \
-                python3-rosdep2
-        fi
+        apt-get update
+        DEBIAN_FRONTEND=noninteractive apt-get install \
+            -y --no-install-recommends -o Dpkg::Options::="--force-confnew" \
+            "$ROSDEP_PACKAGE"
 
     fi
 
@@ -71,33 +81,15 @@ main() {
             ros-${ROS_DISTRO}-velocity-controllers \
             ros-${ROS_DISTRO}-xacro
 
-    # Handle gazebo that has changed in ROS jazzy
-    if [ $ROS_DISTRO = "jazzy" ]; then
+    # Install Gazebo / distro-specific simulation packages
+    if [[ ${#GAZEBO_PACKAGES[@]} -gt 0 ]]; then
         DEBIAN_FRONTEND=noninteractive apt-get install \
             -y --no-install-recommends -o Dpkg::Options::="--force-confnew" \
-            ros-${ROS_DISTRO}-ros-gz \
-            ros-${ROS_DISTRO}-gz-ros2-control \
-            ros-${ROS_DISTRO}-image-publisher \
-            ros-${ROS_DISTRO}-behaviortree-cpp \
-            ros-${ROS_DISTRO}-rqt-tf-tree \
-            ros-${ROS_DISTRO}-rqt-bag-plugins \
-            ros-${ROS_DISTRO}-rqt-controller-manager \
-            ros-${ROS_DISTRO}-rqt-plot \
-            ros-${ROS_DISTRO}-rqt-py-console \
-            ros-${ROS_DISTRO}-rqt-py-common \
-            ros-${ROS_DISTRO}-rqt-publisher \
-            ros-${ROS_DISTRO}-rqt-service-caller \
-            ros-${ROS_DISTRO}-behaviortree-cpp \
-            robotpkg-ros-lint
-    else
-        DEBIAN_FRONTEND=noninteractive apt-get install \
-            -y --no-install-recommends -o Dpkg::Options::="--force-confnew" \
-            ros-${ROS_DISTRO}-gazebo-ros
+            "${GAZEBO_PACKAGES[@]}"
     fi
 
     # Install packages that are only present on either ROS1 or ROS2
-    if [[ "${ROS_DISTRO}" =~ \
-        ^(kinetic|melodic|noetic)$ ]]; then
+    if [[ "$IS_ROS1" == "true" ]]; then
 
         # Install packages that are only in ROS1, in all distros
 
@@ -117,21 +109,6 @@ main() {
             ros-${ROS_DISTRO}-warehouse-ros-mongo \
             ros-${ROS_DISTRO}-warehouse-ros-sqlite
 
-        if [ "${ROS_DISTRO}" = "noetic" ]; then
-
-            # Install packages that are only in noetic
-
-            DEBIAN_FRONTEND=noninteractive apt-get install \
-                -y --no-install-recommends -o Dpkg::Options::="--force-confnew" \
-                python3-catkin-* \
-                ros-${ROS_DISTRO}-rqt-* \
-                ros-noetic-hpp-fcl
-            cd / && mkdir -p ws/src && cd ws/src &&
-                git clone https://github.com/tork-a/rqt_joint_trajectory_plot.git &&
-                cd .. && source /opt/ros/noetic/setup.bash &&
-                catkin config --install -DCMAKE_BUILD_TYPE=Release -DCATKIN_SKIP_TESTING=ON --install-space /opt/ros/noetic &&
-                catkin build && cd / && rm -rf /ws
-        fi
     else
         # Install packages that are only in ROS2, in all distros
 
@@ -141,8 +118,6 @@ main() {
             ros-${ROS_DISTRO}-rviz-2d-overlay-plugins \
             ros-${ROS_DISTRO}-ament-* \
             ros-${ROS_DISTRO}-joint-state-broadcaster \
-            ros-${ROS_DISTRO}-rviz-2d-overlay-msgs \
-            ros-${ROS_DISTRO}-rviz-2d-overlay-plugins \
             ros-${ROS_DISTRO}-rclpy-message-converter \
             python3-colcon-core \
             python3-colcon-ros \
@@ -150,6 +125,14 @@ main() {
             python3-colcon-hardware-acceleration
 
     fi
+
+    # Install distro-specific extra packages and run any post-install hook
+    if [[ ${#DISTRO_EXTRA_PACKAGES[@]} -gt 0 ]]; then
+        DEBIAN_FRONTEND=noninteractive apt-get install \
+            -y --no-install-recommends -o Dpkg::Options::="--force-confnew" \
+            ${DISTRO_EXTRA_PACKAGES[@]}
+    fi
+    post_install_distro
 
     # Force loading of the ros packages
     echo "source /opt/ros/${ROS_DISTRO}/setup.bash" >>/etc/bash.bashrc

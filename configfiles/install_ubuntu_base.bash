@@ -273,6 +273,7 @@ main() {
     # ---------------------------------------------
     if [[ "$INSTALL_PINOCCHIO" == "true" ]]; then
 
+        python_version=$(/usr/bin/python3 -c 'import sys; print(f"{sys.version_info.major}.{sys.version_info.minor}")')
         install -d -m 0755 /etc/apt/keyrings
 
         curl -fsSL http://robotpkg.openrobots.org/packages/debian/robotpkg.asc |
@@ -285,9 +286,9 @@ main() {
         DEBIAN_FRONTEND=noninteractive apt-get install \
             -y --no-install-recommends \
             -o Dpkg::Options::="--force-confnew" \
-            robotpkg-py310-pinocchio
+            "robotpkg-py${python_version//./}-pinocchio"
 
-        echo 'export PYTHONPATH=/opt/openrobots/lib/python3.10/site-packages:$PYTHONPATH # Adapt your desired python version here' >>/etc/bash.bashrc
+        echo "export PYTHONPATH=/opt/openrobots/lib/python${python_version}/site-packages:\$PYTHONPATH" >>/etc/bash.bashrc
         echo 'export PATH=/opt/openrobots/bin:$PATH' >>/etc/bash.bashrc
         echo 'export PKG_CONFIG_PATH=/opt/openrobots/lib/pkgconfig:$PKG_CONFIG_PATH' >>/etc/bash.bashrc
         echo 'export LD_LIBRARY_PATH=/opt/openrobots/lib:$LD_LIBRARY_PATH' >>/etc/bash.bashrc

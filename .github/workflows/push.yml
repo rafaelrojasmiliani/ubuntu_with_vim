@@ -28,7 +28,7 @@ jobs:
       image_name: "rafa606/ubuntu:${{ matrix.ubuntu }}"
       file_name: "base.dockerfile"
       base_image: "ubuntu:${{ matrix.ubuntu }}"
-      file_triggers: '["configfiles/install_ubuntu_base.bash", "configfiles/install_vim_plugins_base.bash"]'
+      file_triggers: '["configfiles/install_ubuntu_base.bash", "configfiles/install_vim_plugins_base.bash", "configfiles/versions/ubuntu-${{ matrix.ubuntu }}.bash"]'
       final_image_name: "rafa606/cpp-vim:${{ matrix.ubuntu }}"
       ycm_file: "configfiles/ycm_extra_conf.py"
     secrets:

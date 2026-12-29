@@ -147,6 +147,10 @@ jobs:
   # ----   ROS2 with freecad daily ------- #
   # -------------------------------------- #
   # -------------------------------------- #
+  # Depends on the jazzy entry of the `moveit` matrix (rafa606/moveit-vim:jazzy).
+  # GitHub Actions cannot target a single matrix entry in `needs:`, so this waits
+  # for the whole `moveit` matrix and will be skipped if any distro in it fails.
+  # Update `needs:` if the `moveit` matrix or its jazzy entry is renamed/split.
   freecad_daily:
     needs: moveit
     uses: ./.github/workflows/build_image.yml

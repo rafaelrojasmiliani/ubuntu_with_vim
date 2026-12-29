@@ -15,285 +15,106 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  # ------------------ #
-  # ------------------ #
-  # Build ubuntu 20.04 #
-  # ------------------ #
-  # ------------------ #
-  base_ubuntu_2004:
-    uses: ./.github/workflows/build_image.yml
-    with:
-      # based image data
-      image_name: "rafa606/ubuntu:20.04"
-      file_name: "base.dockerfile"
-      base_image: "ubuntu:20.04"
-      file_triggers: '["configfiles/install_ubuntu_base.bash", "configfiles/install_vim_plugins_base.bash"]'
-      # Final image data
-      final_image_name: "rafa606/cpp-vim:20.04"
-      ycm_file: "configfiles/ycm_extra_conf.py"
-    secrets:
-      DOCKER_USERNAME: ${{ secrets.DOCKER_USERNAME }}
-      DOCKER_PASSWORD: ${{ secrets.DOCKER_PASSWORD }}
-
-  # ------------------ #
-  # ------------------ #
-  # Build ubuntu 22.04 #
-  # ------------------ #
-  # ------------------ #
-  base_ubuntu_2204:
-    uses: ./.github/workflows/build_image.yml
-    with:
-      # based image data
-      image_name: "rafa606/ubuntu:22.04"
-      file_name: "base.dockerfile"
-      base_image: "ubuntu:22.04"
-      file_triggers: '["configfiles/install_ubuntu_base.bash", "configfiles/install_vim_plugins_base.bash"]'
-      # Final image data
-      final_image_name: "rafa606/cpp-vim:22.04"
-      ycm_file: "configfiles/ycm_extra_conf.py"
-    secrets:
-      DOCKER_USERNAME: ${{ secrets.DOCKER_USERNAME }}
-      DOCKER_PASSWORD: ${{ secrets.DOCKER_PASSWORD }}
-
-  # ------------------ #
-  # ------------------ #
-  # Build ubuntu 24.04 #
-  # ------------------ #
-  # ------------------ #
-  base_ubuntu_2404:
-    uses: ./.github/workflows/build_image.yml
-    with:
-      # based image data
-      image_name: "rafa606/ubuntu:24.04"
-      file_name: "base.dockerfile"
-      base_image: "ubuntu:24.04"
-      file_triggers: '["configfiles/install_ubuntu_base.bash", "configfiles/install_vim_plugins_base.bash"]'
-      # Final image data
-      final_image_name: "rafa606/cpp-vim:24.04"
-      ycm_file: "configfiles/ycm_extra_conf.py"
-    secrets:
-      DOCKER_USERNAME: ${{ secrets.DOCKER_USERNAME }}
-      DOCKER_PASSWORD: ${{ secrets.DOCKER_PASSWORD }}
-
-  # ------------------ #
-  # ------------------ #
-  # Build ubuntu 26.04 #
-  # ------------------ #
-  # ------------------ #
-  base_ubuntu_2604:
-    uses: ./.github/workflows/build_image.yml
-    with:
-      # based image data
-      image_name: "rafa606/ubuntu:26.04"
-      file_name: "base.dockerfile"
-      base_image: "ubuntu:26.04"
-      file_triggers: '["configfiles/install_ubuntu_base.bash", "configfiles/install_vim_plugins_base.bash"]'
-      # Final image data
-      final_image_name: "rafa606/cpp-vim:26.04"
-      ycm_file: "configfiles/ycm_extra_conf.py"
-    secrets:
-      DOCKER_USERNAME: ${{ secrets.DOCKER_USERNAME }}
-      DOCKER_PASSWORD: ${{ secrets.DOCKER_PASSWORD }}
   # ------------------------------------------------------------- #
+  # --------            Build Ubuntu Images             --------- #
+  # ------------------------------------------------------------- #
+  base_ubuntu:
+    strategy:
+      fail-fast: false
+      matrix:
+        ubuntu: ["20.04", "22.04", "24.04", "26.04"]
+    uses: ./.github/workflows/build_image.yml
+    with:
+      image_name: "rafa606/ubuntu:${{ matrix.ubuntu }}"
+      file_name: "base.dockerfile"
+      base_image: "ubuntu:${{ matrix.ubuntu }}"
+      file_triggers: '["configfiles/install_ubuntu_base.bash", "configfiles/install_vim_plugins_base.bash"]'
+      final_image_name: "rafa606/cpp-vim:${{ matrix.ubuntu }}"
+      ycm_file: "configfiles/ycm_extra_conf.py"
+    secrets:
+      DOCKER_USERNAME: ${{ secrets.DOCKER_USERNAME }}
+      DOCKER_PASSWORD: ${{ secrets.DOCKER_PASSWORD }}
+
   # ------------------------------------------------------------- #
   # --------              Build ROS Images              --------- #
   # ------------------------------------------------------------- #
+  ros:
+    needs: base_ubuntu
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - distro: noetic
+            ubuntu: "20.04"
+            ycm_file: "configfiles/ycm_extra_conf_ros.py"
+          - distro: humble
+            ubuntu: "22.04"
+            ycm_file: "configfiles/ycm_extra_conf_ros2.py"
+          - distro: jazzy
+            ubuntu: "24.04"
+            ycm_file: "configfiles/ycm_extra_conf_ros2.py"
+    uses: ./.github/workflows/build_image.yml
+    with:
+      file_name: "ros.dockerfile"
+      base_image: "rafa606/ubuntu:${{ matrix.ubuntu }}"
+      image_name: "rafa606/ros:${{ matrix.distro }}"
+      ros_distro: "${{ matrix.distro }}"
+      file_triggers: '["configfiles/install_ros_packages.bash"]'
+      final_image_name: "rafa606/ros-vim:${{ matrix.distro }}"
+      ycm_file: "${{ matrix.ycm_file }}"
+    secrets:
+      DOCKER_USERNAME: ${{ secrets.DOCKER_USERNAME }}
+      DOCKER_PASSWORD: ${{ secrets.DOCKER_PASSWORD }}
+
   # ------------------------------------------------------------- #
-
-  # ------------------ #
-  # ------------------ #
-  # Build ROS noetic - #
-  # ------------------ #
-  # ------------------ #
-  ros_noetic:
-    needs: base_ubuntu_2004
+  # --------            Build MoveIt Images             --------- #
+  # ------------------------------------------------------------- #
+  moveit:
+    needs: ros
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - distro: noetic
+            ycm_file: "configfiles/ycm_extra_conf_ros.py"
+          - distro: humble
+            ycm_file: "configfiles/ycm_extra_conf_ros2.py"
+          - distro: jazzy
+            ycm_file: "configfiles/ycm_extra_conf_ros2.py"
     uses: ./.github/workflows/build_image.yml
     with:
-      # based image data
-      file_name: "ros.dockerfile"
-      base_image: "rafa606/ubuntu:20.04"
-      image_name: "rafa606/ros:noetic"
-      ros_distro: "noetic"
-      file_triggers: '["configfiles/install_ros_packages.bash"]'
-      # Final image data
-      final_image_name: "rafa606/ros-vim:noetic"
-      ycm_file: "configfiles/ycm_extra_conf_ros.py"
-    secrets:
-      DOCKER_USERNAME: ${{ secrets.DOCKER_USERNAME }}
-      DOCKER_PASSWORD: ${{ secrets.DOCKER_PASSWORD }}
-
-  # ------------------ #
-  # ------------------ #
-  # Build ROS humble - #
-  # ------------------ #
-  # ------------------ #
-  ros_humble:
-    needs: base_ubuntu_2204
-    uses: ./.github/workflows/build_image.yml
-    with:
-      # based image data
-      file_name: "ros.dockerfile"
-      base_image: "rafa606/ubuntu:22.04"
-      image_name: "rafa606/ros:humble"
-      ros_distro: "humble"
-      file_triggers: '["configfiles/install_ros_packages.bash"]'
-      # Final image data
-      final_image_name: "rafa606/ros-vim:humble"
-      ycm_file: "configfiles/ycm_extra_conf_ros2.py"
-    secrets:
-      DOCKER_USERNAME: ${{ secrets.DOCKER_USERNAME }}
-      DOCKER_PASSWORD: ${{ secrets.DOCKER_PASSWORD }}
-
-  # ------------------ #
-  # ------------------ #
-  # Build ROS jazzy  - #
-  # ------------------ #
-  # ------------------ #
-  ros_jazzy:
-    needs: base_ubuntu_2404
-    uses: ./.github/workflows/build_image.yml
-    with:
-      # based image data
-      file_name: "ros.dockerfile"
-      base_image: "rafa606/ubuntu:24.04"
-      image_name: "rafa606/ros:jazzy"
-      ros_distro: "jazzy"
-      file_triggers: '["configfiles/install_ros_packages.bash"]'
-      # Final image data
-      final_image_name: "rafa606/ros-vim:jazzy"
-      ycm_file: "configfiles/ycm_extra_conf_ros2.py"
-    secrets:
-      DOCKER_USERNAME: ${{ secrets.DOCKER_USERNAME }}
-      DOCKER_PASSWORD: ${{ secrets.DOCKER_PASSWORD }}
-
-  # ------------------------------- #
-  # ------------------------------- #
-  # Build ROS with moveit noetic  - #
-  # ------------------------------- #
-  # ------------------------------- #
-  moveit_noetic:
-    needs: ros_noetic
-    uses: ./.github/workflows/build_image.yml
-    with:
-      # based image data
       file_name: "moveit.dockerfile"
-      base_image: "rafa606/ros:noetic"
-      image_name: "rafa606/moveit:noetic"
-      ros_distro: "noetic"
+      base_image: "rafa606/ros:${{ matrix.distro }}"
+      image_name: "rafa606/moveit:${{ matrix.distro }}"
+      ros_distro: "${{ matrix.distro }}"
       file_triggers: '["configfiles/install_moveit_packages.bash"]'
-      # Final image data
-      final_image_name: "rafa606/moveit-vim:noetic"
-      ycm_file: "configfiles/ycm_extra_conf_ros.py"
+      final_image_name: "rafa606/moveit-vim:${{ matrix.distro }}"
+      ycm_file: "${{ matrix.ycm_file }}"
     secrets:
       DOCKER_USERNAME: ${{ secrets.DOCKER_USERNAME }}
       DOCKER_PASSWORD: ${{ secrets.DOCKER_PASSWORD }}
 
-  # ------------------------------- #
-  # ------------------------------- #
-  # Build ROS with moveit humble  - #
-  # ------------------------------- #
-  # ------------------------------- #
-  moveit_humble:
-    needs: ros_humble
+  moveit_source:
+    needs: ros
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - distro: noetic
+            ycm_file: "configfiles/ycm_extra_conf_ros.py"
+          - distro: humble
+            ycm_file: "configfiles/ycm_extra_conf_ros2.py"
+          - distro: jazzy
+            ycm_file: "configfiles/ycm_extra_conf_ros2.py"
     uses: ./.github/workflows/build_image.yml
     with:
-      # based image data
-      file_name: "moveit.dockerfile"
-      base_image: "rafa606/ros:humble"
-      image_name: "rafa606/moveit:humble"
-      ros_distro: "humble"
-      file_triggers: '["configfiles/install_moveit_packages.bash"]'
-      # Final image data
-      final_image_name: "rafa606/moveit-vim:humble"
-      ycm_file: "configfiles/ycm_extra_conf_ros2.py"
-    secrets:
-      DOCKER_USERNAME: ${{ secrets.DOCKER_USERNAME }}
-      DOCKER_PASSWORD: ${{ secrets.DOCKER_PASSWORD }}
-
-  # ------------------------------- #
-  # ------------------------------- #
-  # Build ROS with moveit jazzy   - #
-  # ------------------------------- #
-  # ------------------------------- #
-  moveit_jazzy:
-    needs: ros_jazzy
-    uses: ./.github/workflows/build_image.yml
-    with:
-      # based image data
-      file_name: "moveit.dockerfile"
-      base_image: "rafa606/ros:jazzy"
-      image_name: "rafa606/moveit:jazzy"
-      ros_distro: "jazzy"
-      file_triggers: '["configfiles/install_moveit_packages.bash"]'
-      # Final image data
-      final_image_name: "rafa606/moveit-vim:jazzy"
-      ycm_file: "configfiles/ycm_extra_conf_ros2.py"
-    secrets:
-      DOCKER_USERNAME: ${{ secrets.DOCKER_USERNAME }}
-      DOCKER_PASSWORD: ${{ secrets.DOCKER_PASSWORD }}
-
-  # -------------------------------------- #
-  # -------------------------------------- #
-  # Build ROS with moveit source noetic  - #
-  # -------------------------------------- #
-  # -------------------------------------- #
-  moveit_source_noetic:
-    needs: ros_noetic
-    uses: ./.github/workflows/build_image.yml
-    with:
-      # based image data
       file_name: "moveit_source.dockerfile"
-      base_image: "rafa606/ros:noetic"
-      image_name: "rafa606/moveit-source:noetic"
-      ros_distro: "noetic"
+      base_image: "rafa606/ros:${{ matrix.distro }}"
+      image_name: "rafa606/moveit-source:${{ matrix.distro }}"
+      ros_distro: "${{ matrix.distro }}"
       file_triggers: '["configfiles/install_moveit_source_packages.bash"]'
-      # Final image data
-      final_image_name: "rafa606/moveit-source-vim:noetic"
-      ycm_file: "configfiles/ycm_extra_conf_ros.py"
-    secrets:
-      DOCKER_USERNAME: ${{ secrets.DOCKER_USERNAME }}
-      DOCKER_PASSWORD: ${{ secrets.DOCKER_PASSWORD }}
-
-  # -------------------------------------- #
-  # -------------------------------------- #
-  # Build ROS with moveit source humble  - #
-  # -------------------------------------- #
-  # -------------------------------------- #
-  moveit_source_humble:
-    needs: ros_humble
-    uses: ./.github/workflows/build_image.yml
-    with:
-      # based image data
-      file_name: "moveit_source.dockerfile"
-      base_image: "rafa606/ros:humble"
-      image_name: "rafa606/moveit-source:humble"
-      ros_distro: "humble"
-      file_triggers: '["configfiles/install_moveit_source_packages.bash"]'
-      # Final image data
-      final_image_name: "rafa606/moveit-source-vim:humble"
-      ycm_file: "configfiles/ycm_extra_conf_ros2.py"
-    secrets:
-      DOCKER_USERNAME: ${{ secrets.DOCKER_USERNAME }}
-      DOCKER_PASSWORD: ${{ secrets.DOCKER_PASSWORD }}
-
-  # -------------------------------------- #
-  # -------------------------------------- #
-  # Build ROS with moveit source jazzy   - #
-  # -------------------------------------- #
-  # -------------------------------------- #
-  moveit_source_jazzy:
-    needs: ros_jazzy
-    uses: ./.github/workflows/build_image.yml
-    with:
-      # based image data
-      file_name: "moveit_source.dockerfile"
-      base_image: "rafa606/ros:jazzy"
-      image_name: "rafa606/moveit-source:jazzy"
-      ros_distro: "jazzy"
-      file_triggers: '["configfiles/install_moveit_source_packages.bash"]'
-      # Final image data
-      final_image_name: "rafa606/moveit-source-vim:jazzy"
-      ycm_file: "configfiles/ycm_extra_conf_ros2.py"
+      final_image_name: "rafa606/moveit-source-vim:${{ matrix.distro }}"
+      ycm_file: "${{ matrix.ycm_file }}"
     secrets:
       DOCKER_USERNAME: ${{ secrets.DOCKER_USERNAME }}
       DOCKER_PASSWORD: ${{ secrets.DOCKER_PASSWORD }}
@@ -327,7 +148,7 @@ jobs:
   # -------------------------------------- #
   # -------------------------------------- #
   freecad_daily:
-    needs: moveit_jazzy
+    needs: moveit
     uses: ./.github/workflows/build_image.yml
     with:
       # based image data

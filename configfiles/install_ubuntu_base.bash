@@ -315,7 +315,7 @@ main() {
     # ---------------------------------------------
     # --- Install pinocchio -----------------------
     # ---------------------------------------------
-    if [ $DISTRIB_RELEASE -ge 24 ]; then
+    if [[ ${DISTRIB_RELEASE%%.*} -ge 24 ]]; then
 
         install -d -m 0755 /etc/apt/keyrings
 

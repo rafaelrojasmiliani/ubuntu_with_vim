@@ -291,6 +291,12 @@ call vundle#end()
         autocmd ColorScheme,VimEnter *
                     \ highlight SpelunkerComplexOrCompoundWord cterm=underline ctermfg=NONE gui=underline guifg=NONE
 
+        augroup MatchupHighlight
+            autocmd!
+            autocmd ColorScheme,VimEnter *
+                        \ highlight MatchWord cterm=underline ctermfg=NONE gui=underline guifg=NONE guibg=#666666
+        augroup END
+
         autocmd ColorScheme,VimEnter *
                     \ verbose highlight! ColorColumn cterm=none term=none ctermbg=DarkGray ctermfg=none guibg=#2f2713 guifg=NONE
         let g:diminactive_buftype_blacklist = ['nofile', 'nowrite', 'acwrite', 'quickfix', 'help', 'diff']

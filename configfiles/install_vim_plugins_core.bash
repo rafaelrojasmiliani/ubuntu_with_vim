@@ -14,6 +14,7 @@ plugins=(
     https://github.com/preservim/nerdtree.git                        # file explorer
     https://github.com/Xuyuanp/nerdtree-git-plugin.git               # file explorer with git info
     https://github.com/lfv89/vim-interestingwords.git                # highlight words
+    https://github.com/andymass/vim-matchup.git                      # highlight and jump between matching keywords
     https://github.com/Glench/Vim-Jinja2-Syntax.git                  # Jinja syntax
     https://github.com/tpope/vim-dispatch.git                        # Async terminal, make qfix stuff
     https://github.com/Yggdroot/indentLine.git                       # indent lines

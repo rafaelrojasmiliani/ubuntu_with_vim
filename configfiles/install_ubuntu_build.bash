@@ -144,41 +144,28 @@ main() {
     chmod +x /usr/bin/shfmt
 
     # ----------------------
-    # Install latest clang
+    # Install latest clang (minimal set: compiler, clangd, format, tidy, lld, openmp)
     # ----------------------
     if [[ -n "$CLANG_APT_VERSION" ]]; then
         clang_version="$CLANG_APT_VERSION"
         DEBIAN_FRONTEND=noninteractive apt-get install \
             -y --no-install-recommends -o Dpkg::Options::="--force-confnew" \
-            clang-$clang_version \
-            clang-format-$clang_version \
-            clang-tidy-$clang_version \
-            clang-tools-$clang_version \
-            clangd-$clang_version \
-            libclang-$clang_version-dev \
-            libclang-common-$clang_version-dev:amd64 \
-            libclang-cpp$clang_version \
-            libclang-cpp$clang_version-dev \
-            libclang-rt-$clang_version-dev:amd64 \
-            libclang1-$clang_version \
-            libomp-$clang_version-dev \
-            lld-$clang_version \
-            llvm-$clang_version \
-            python3-clang-$clang_version
+            "clang-$clang_version" \
+            "clang-format-$clang_version" \
+            "clang-tidy-$clang_version" \
+            "clangd-$clang_version" \
+            "lld-$clang_version" \
+            "libomp-$clang_version-dev"
     else
-        bash -c "$(wget -O - https://apt.llvm.org/llvm.sh)" -- all
+        bash -c "$(wget -O - https://apt.llvm.org/llvm.sh)"
         clang_version=$(dpkg -l | grep '\<clang\>-[0-9]\+' | awk '{print $2}' | sed -e 's/clang-//')
         DEBIAN_FRONTEND=noninteractive apt-get install \
             -y --no-install-recommends -o Dpkg::Options::="--force-confnew" \
-            liblldb-$clang_version-dev \
-            python3-clang-$clang_version \
-            libomp-$clang_version-dev
+            "clang-format-$clang_version" \
+            "clang-tidy-$clang_version" \
+            "clangd-$clang_version" \
+            "libomp-$clang_version-dev"
     fi
-
-    # Install OpenMP compatible with clang
-    DEBIAN_FRONTEND=noninteractive apt-get install \
-        -y --no-install-recommends -o Dpkg::Options::="--force-confnew" \
-        "libomp-$clang_version-dev"
 
     echo "export PATH=/usr/lib/llvm-$clang_version/bin:$PATH" >>/etc/bash.bashrc
 

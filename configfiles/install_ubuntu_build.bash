@@ -51,12 +51,16 @@ main() {
             pylint \
             python3-argcomplete \
             python3-dev \
+            python3-jira \
             python3-pip \
+            python3-pygments \
+            python3-setuptools \
             python3-venv \
             python3-virtualenv \
             tidy \
             universal-ctags \
-            valgrind
+            valgrind \
+            yamllint
 
     # --------------------
     # Install version-specific build apt packages
@@ -192,25 +196,28 @@ main() {
     npm install -g --save-dev --save-exact htmlhint prettier fixjson
 
     # ----------------------
-    # Install Python linters/formatters
+    # Install version-specific Python build packages via pip
     # ----------------------
-    if [[ "$INSTALL_PYTHON_TOOLS_VIA_PIP" == "true" ]]; then
-        pip3 install --no-cache-dir \
-            autopep8 \
-            cmake-format \
-            flake8 \
-            flask \
-            pip \
-            bashate
+    if [[ ${#BUILD_PIP_PACKAGES[@]} -gt 0 ]]; then
+        pip3 install --no-cache-dir "${BUILD_PIP_PACKAGES[@]}"
     fi
 
-    pip3 install --no-cache-dir \
+    # ----------------------
+    # Install CLI-only Python tools in an isolated venv (/opt/python-tools)
+    # ----------------------
+    # On Ubuntu 24.04+ (PEP 668), Debian-managed Python packages (e.g.
+    # typing_extensions) have no pip RECORD file, so installing pip-only CLI
+    # tools directly into system Python either fails when pip tries to upgrade
+    # a Debian-managed dependency or requires --ignore-installed (which leaves
+    # duplicate shadowed packages under /usr/local/lib/). Keeping CLI tools
+    # like rstcheck and rstfmt in /opt/python-tools and symlinking their
+    # binaries into /usr/local/bin keeps system Python clean and conflict-free.
+    python3 -m venv /opt/python-tools
+    /opt/python-tools/bin/pip install --no-cache-dir \
         "rstcheck[sphinx]" \
-        rstfmt \
-        pygments \
-        yamllint \
-        setuptools \
-        jira
+        rstfmt
+    ln -sf /opt/python-tools/bin/rstcheck /usr/local/bin/rstcheck
+    ln -sf /opt/python-tools/bin/rstfmt /usr/local/bin/rstfmt
 
     # --------------------------
     # Install GNU GLOBAL tag finder

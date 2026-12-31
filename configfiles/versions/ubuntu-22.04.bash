@@ -2,7 +2,6 @@
 USE_KITWARE_REPO=true
 INSTALL_VIM_PPA=true
 INSTALL_PINOCCHIO=false
-INSTALL_PYTHON_TOOLS_VIA_PIP=true
 INSTALL_GNU_GLOBAL=true
 CLANG_APT_VERSION=""
 
@@ -17,6 +16,23 @@ BUILD_APT_PACKAGES=(
     kotlin
 )
 
+BUILD_PIP_PACKAGES=(
+    autopep8
+    cmake-format
+    flake8
+    flask
+    pip
+    bashate
+)
+
 DEV_APT_PACKAGES=(
     libkdl-parser-dev
+)
+
+DEV_PIP_PACKAGES=(
+    sympy
+    pandas
+    tk
+    scipy
+    matplotlib
 )

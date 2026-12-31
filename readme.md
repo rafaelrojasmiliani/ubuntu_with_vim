@@ -129,6 +129,10 @@ extra setup. Out of the box you get:
 - XML: `tidy` formatting and `xmllint` validation.
 - LaTeX: `latexindent` and `chktex` (with the `lty` rule set in the LaTeX
   profile) when using the TeX-focused configuration.
+- reStructuredText: `rstcheck` and `rstfmt` installed in an isolated venv at
+  `/opt/python-tools` (symlinked into `/usr/local/bin`) so pip-only CLI tools
+  never conflict with or duplicate Debian-managed system Python packages on
+  Ubuntu 24.04+.
 
 ALE fixers run on save, and `:ALEFix`/`:ALELint` commands are bound to
 `<leader>aj`/`<leader>ak` for quick navigation through diagnostics.

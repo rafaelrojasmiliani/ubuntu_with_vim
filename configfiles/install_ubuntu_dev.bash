@@ -80,15 +80,10 @@ main() {
     fi
 
     # ----------------------
-    # Install Python scientific packages via pip (older Ubuntu releases)
+    # Install version-specific Python scientific packages via pip
     # ----------------------
-    if [[ "$INSTALL_PYTHON_TOOLS_VIA_PIP" == "true" ]]; then
-        pip3 install --no-cache-dir \
-            sympy \
-            pandas \
-            tk \
-            scipy \
-            matplotlib
+    if [[ ${#DEV_PIP_PACKAGES[@]} -gt 0 ]]; then
+        pip3 install --no-cache-dir "${DEV_PIP_PACKAGES[@]}"
     fi
 
     # ----------------------

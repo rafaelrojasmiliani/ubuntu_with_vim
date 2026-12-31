@@ -2,7 +2,6 @@
 USE_KITWARE_REPO=true
 INSTALL_VIM_PPA=false
 INSTALL_PINOCCHIO=true
-INSTALL_PYTHON_TOOLS_VIA_PIP=false
 INSTALL_GNU_GLOBAL=true
 CLANG_APT_VERSION=""
 
@@ -24,6 +23,8 @@ BUILD_APT_PACKAGES=(
     libyaml-cpp-dev
 )
 
+BUILD_PIP_PACKAGES=()
+
 DEV_APT_PACKAGES=(
     python3-sympy
     python3-pandas
@@ -31,3 +32,5 @@ DEV_APT_PACKAGES=(
     python3-scipy
     python3-matplotlib
 )
+
+DEV_PIP_PACKAGES=()

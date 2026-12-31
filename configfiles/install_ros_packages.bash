@@ -136,6 +136,9 @@ main() {
 
     # Force loading of the ros packages
     echo "source /opt/ros/${ROS_DISTRO}/setup.bash" >>/etc/bash.bashrc
+
+    apt-get clean
+    rm -rf /var/lib/apt/lists/*
 }
 
 main $@

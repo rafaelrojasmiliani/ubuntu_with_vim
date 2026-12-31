@@ -34,6 +34,8 @@ main() {
         fi
     fi
 
+    apt-get clean
+    rm -rf /var/lib/apt/lists/*
 }
 
 main $@

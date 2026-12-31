@@ -40,6 +40,8 @@ main() {
                 ros-${ROS_DISTRO}-moveit-resources-panda-moveit-config
     fi
 
+    apt-get clean
+    rm -rf /var/lib/apt/lists/*
 }
 
 main $@

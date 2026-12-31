@@ -98,10 +98,10 @@ main() {
     fi
 
     # -----------------------------
-    # Install rust
+    # Install rust (minimal profile skips ~250 MB of offline HTML rust-docs)
     # -----------------------------
     curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs |
-        sh -s -- --default-toolchain stable -y
+        sh -s -- --default-toolchain stable --profile minimal -y
 
     export PATH=/root/.cargo/bin:$PATH
 

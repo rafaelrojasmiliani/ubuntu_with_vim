@@ -34,7 +34,9 @@ jobs:
       file_name: "base.dockerfile"
       base_image: "ubuntu:${{ inputs.ubuntu }}"
       file_triggers: >-
-        ["configfiles/install_ubuntu_base.bash",
+        ["configfiles/install_ubuntu_core.bash",
+        "configfiles/install_ubuntu_build.bash",
+        "configfiles/install_ubuntu_dev.bash",
         "configfiles/install_vim_plugins_base.bash",
         "configfiles/versions/ubuntu-${{ inputs.ubuntu }}.bash"]
       final_image_name: "rafa606/cpp-vim:${{ inputs.ubuntu }}"

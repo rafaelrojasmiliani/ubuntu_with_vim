@@ -80,14 +80,14 @@ jobs:
           set -xeu
           should_rebuild=false
           image_tag=$(echo "$IMAGE_NAME" | sed 's/:/\/tags\//')
-          image_updated=$(curl -s "https://hub.docker.com/v2/repositories/${image_tag}" | jq -r '.last_updated')
-          image_time=$(date -d "$image_updated" +%s 2>/dev/null || echo 0)
+          image_updated=$(curl -s "https://hub.docker.com/v2/repositories/${image_tag}" | jq -r '.last_updated' || true)
+          image_time=$(date -d "${image_updated:-null}" +%s 2>/dev/null || echo 0)
           base_image_time=0
           if [ -n "$BASE_IMAGE" ]; then
             base_repo=$(echo "$BASE_IMAGE" | grep -q '/' && echo "$BASE_IMAGE" || echo "library/$BASE_IMAGE")
             base_tag=$(echo "$base_repo" | sed 's/:/\/tags\//')
-            base_updated=$(curl -s "https://hub.docker.com/v2/repositories/${base_tag}" | jq -r '.last_updated')
-            base_image_time=$(date -d "$base_updated" +%s 2>/dev/null || echo 0)
+            base_updated=$(curl -s "https://hub.docker.com/v2/repositories/${base_tag}" | jq -r '.last_updated' || true)
+            base_image_time=$(date -d "${base_updated:-null}" +%s 2>/dev/null || echo 0)
           fi
 
           if [ "$image_time" -lt "$base_image_time" ]; then
@@ -178,11 +178,11 @@ jobs:
           set -xeu
           should_rebuild=false
           final_tag=$(echo "$FINAL_IMAGE_NAME" | sed 's/:/\/tags\//')
-          final_updated=$(curl -s "https://hub.docker.com/v2/repositories/${final_tag}" | jq -r '.last_updated')
-          image_time=$(date -d "$final_updated" +%s 2>/dev/null || echo 0)
+          final_updated=$(curl -s "https://hub.docker.com/v2/repositories/${final_tag}" | jq -r '.last_updated' || true)
+          image_time=$(date -d "${final_updated:-null}" +%s 2>/dev/null || echo 0)
           base_tag=$(echo "$IMAGE_NAME" | sed 's/:/\/tags\//')
-          base_updated=$(curl -s "https://hub.docker.com/v2/repositories/${base_tag}" | jq -r '.last_updated')
-          base_image_time=$(date -d "$base_updated" +%s 2>/dev/null || echo 0)
+          base_updated=$(curl -s "https://hub.docker.com/v2/repositories/${base_tag}" | jq -r '.last_updated' || true)
+          base_image_time=$(date -d "${base_updated:-null}" +%s 2>/dev/null || echo 0)
 
           if [ "$image_time" -lt "$base_image_time" ]; then
             echo "Base image $IMAGE_NAME updated at $base_image_time (image: $image_time). Triggering rebuild."

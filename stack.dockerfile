@@ -41,7 +41,8 @@ SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 
 RUN --mount=type=bind,source=./,target=/workspace,rw \
     set -xeu \
-    && bash /workspace/configfiles/install_ubuntu_core.bash
+    && bash /workspace/configfiles/install_ubuntu_core.bash \
+    && bash /workspace/configfiles/install_vim_plugins_core.bash
 
 ENV LANG=C.UTF-8
 ENV LC_ALL=C.UTF-8
@@ -53,6 +54,7 @@ SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 RUN --mount=type=bind,source=./,target=/workspace,rw \
     set -xeu \
     && bash /workspace/configfiles/install_ubuntu_build.bash \
+    && bash /workspace/configfiles/install_vim_plugins_build.bash \
     && echo "kernel.yama.ptrace_scope = 0" >> /etc/sysctl.conf \
     && sysctl --system
 
@@ -72,7 +74,8 @@ ENV ROS_DISTRO=${DISTRO}
 
 RUN --mount=type=bind,source=./,target=/workspace,rw \
     set -xeu \
-    && bash /workspace/configfiles/install_ros_packages.bash
+    && bash /workspace/configfiles/install_ros_packages.bash \
+    && bash /workspace/configfiles/install_vim_plugins_ros.bash
 
 # hadolint ignore=DL3006
 FROM ${BASEIMAGE} AS moveit

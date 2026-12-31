@@ -1,4 +1,5 @@
 .*.sw?
+.sw?
 *.stats
 __pycache__
 GPATH

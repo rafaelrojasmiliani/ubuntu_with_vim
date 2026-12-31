@@ -39,9 +39,15 @@ set number
 set cursorline
 filetype off
 set rtp+=/etc/vim/bundle/Vundle.vim
+
 call vundle#begin('/etc/vim/bundle/')
-    Plugin 'Vundle.vim'
-    Plugin 'YouCompleteMe'
+for s:dir in sort(glob('/etc/vim/bundle/*', 0, 1))
+    if isdirectory(s:dir)
+        execute 'Plugin' string(fnamemodify(s:dir, ':t'))
+    endif
+endfor
+call vundle#end()
+
         set encoding=utf-8
         let g:ycm_key_list_select_completion = ['<C-n>']
         let g:ycm_key_list_previous_completion = ['<C-p>']
@@ -61,9 +67,7 @@ call vundle#begin('/etc/vim/bundle/')
         nmap <leader>yth <Plug>(YCMTypeHierarchy)
         nmap <leader>ych <Plug>(YCMCallHierarchy)
 
-    Plugin 'vim-latex'
     " ------- tagbar -------
-    Plugin 'tagbar'
         let g:tagbar_ctags_bin = "/usr/bin/ctags"
         let g:tagbar_ctags_options = ['/etc/vim/ctags']
         let g:tagbar_type_xml = {
@@ -99,9 +103,7 @@ call vundle#begin('/etc/vim/bundle/')
         " Map <leader>tb to call the custom function
         nnoremap <silent> <leader>tb :call ToggleTagbarWithPosition()<CR>
 
-    Plugin 'bufexplorer'
         " ------- ale -------
-    Plugin 'ale'
         let g:ale_completion_enabled = 0
         let g:ale_fixers = {
                     \ 'python': ['autopep8'],
@@ -187,30 +189,19 @@ call vundle#begin('/etc/vim/bundle/')
         nmap <silent> <leader>ak :ALEPrevious<cr>
 
     " ------- vim-substitute -------
-    Plugin 'vim-substitute'
         let g:substitute_SingleWordSize=100
-    Plugin 'ultisnips'
         let g:UltiSnipsExpandTrigger = "<c-j>"
         let g:UltiSnipsJumpForwardTrigger = "<c-n>"
         let g:UltiSnipsJumpBackwardTrigger = "<c-p>"
-    Plugin 'vim-snippets'
-    Plugin 'vim_snippets_ros'
         let g:UltiSnipsJumpForwardTrigger="<c-j>"
-    Plugin 'vim-fugitive'
-    Plugin 'xmledit'
-    Plugin 'vimspector'
         let g:vimspector_enable_mappings = 'HUMAN'
         map  <F4>          :TagbarToggle<CR>
 		nmap <Leader>di <Plug>VimspectorBalloonEval
 		xmap <Leader>dr <Plug>VimspectorReset
-    Plugin 'vim-dispatch'
-    Plugin 'fzf'
-    Plugin 'fzf.vim'
         nnoremap <leader>fe :Files<CR>
         nnoremap <leader>ge :GFiles<CR>
         nnoremap <leader>bbe :Buffers<CR>
 
-    Plugin 'nerdtree'
         set wildignore+=*.pyc,*.o,*.obj,*.svn,*.swn,*.swp,*.swo,*.class,*.hg,*.DS_Store,*.min.*,*.pdf,*.nav
         let NERDTreeRespectWildIgnore=1
         let NERDTreeShowHidden=1
@@ -240,10 +231,8 @@ call vundle#begin('/etc/vim/bundle/')
         endfunction
 
         nnoremap <silent> <leader>nt :call ToggleNERDTreeWithPosition()<CR>
-    Plugin 'nerdtree-git-plugin'
 
 
-    Plugin 'cmake4vim'
         let g:cmake_vimspector_support=1
         let g:cmake_build_executor='dispatch'
         let g:make_arguments='-j20'
@@ -264,52 +253,24 @@ call vundle#begin('/etc/vim/bundle/')
                    \ }
                \ }
 
-    Plugin 'lualine-cmake4vim'
 
-    Plugin 'vim-interestingwords'
 
-    Plugin 'vim-doge'
         let g:doge_doc_standard_cpp='doxygen_cpp_comment_slash'
 
-    Plugin 'Vim-Jinja2-Syntax'
-    Plugin 'indentLine'
-    Plugin 'vim-commentary'
-    Plugin 'vim-repeat'
-    Plugin 'vim-surround'
         let b:surround_{char2nr('i')} = "\n#ifdef \1ifdef condition: \1 \r #endif\n"
 
     "Plugin 'vim-unimpaired'  not sufficiently useful
-    Plugin 'vim-cutclass'
-    Plugin 'vim-yoink'
         let g:yoinkIncludeDeleteOperations=1
 
-    Plugin 'vim-editvar'
-    Plugin 'powerline'
-    Plugin 'vim-be-good'
 
     " vim refactor stuff
-    Plugin 'lh-vim-lib'
-    Plugin 'lh-tags'
-    Plugin 'lh-dev'
-    Plugin 'lh-style'
-    Plugin 'lh-brackets'
-    Plugin 'vim-refactor'
     " For experimental function extraction
-    Plugin 'mu-template'
-    Plugin 'stakeholders_vim'
 
-    Plugin 'undotree'
-    Plugin 'vim-find-files'
-    Plugin 'vim-mergetool'
         let g:mergetool_layout = 'mr,b'
         nmap <leader>mtt <plug>(MergetoolToggle)
         nnoremap <silent> <leader>mtlm :call mergetool#toggle_layout('mr,b')<CR>
         nnoremap <silent> <leader>mtll :call mergetool#toggle_layout('lr,b')<CR>
-    Plugin 'ctrlp.vim'
-    Plugin 'ctrlp-funky'
 
-    Plugin 'vista'
-    Plugin 'vim-clap'
         nmap <leader>cb :Clap buffers<CR>
         nmap <leader>cfl :Clap files<CR>
         nmap <leader>cfg :Clap files .<CR>
@@ -320,14 +281,8 @@ call vundle#begin('/etc/vim/bundle/')
         nmap <leader>cy :Clap yanks<cr>
         nmap <leader>cj :Clap jumps<cr>
 
-    Plugin 'vim-arduino'
-    Plugin 'vim-polyglot'
-    Plugin 'vim-markdown'
         let g:markdown_syntax_conceal = 0
         let g:markdown_fenced_languages = ['html', 'python', 'bash=sh', 'cpp', 'xml']
-    Plugin 'vim-easy-align'
-    Plugin 'gtest-vim'
-    Plugin 'spelunker.vim'
         let g:spelunker_white_list_for_user = ['ros', 'vimrc', 'yaml', 'rcl', 'of', 'os', 'alloc', 'cpp', 'filesystem', 'rclcpp']
         let g:spelunker_white_list_for_user += ['ofstream', 'iostream', 'osstringstream', 'rosparam', 'trunc', 'ifdef']
         let g:spelunker_white_list_for_user += ['chrono']
@@ -336,7 +291,6 @@ call vundle#begin('/etc/vim/bundle/')
         autocmd ColorScheme,VimEnter *
                     \ highlight SpelunkerComplexOrCompoundWord cterm=underline ctermfg=NONE gui=underline guifg=NONE
 
-    Plugin 'vim-diminactive'
         autocmd ColorScheme,VimEnter *
                     \ verbose highlight! ColorColumn cterm=none term=none ctermbg=DarkGray ctermfg=none guibg=#2f2713 guifg=NONE
         let g:diminactive_buftype_blacklist = ['nofile', 'nowrite', 'acwrite', 'quickfix', 'help', 'diff']
@@ -344,7 +298,6 @@ call vundle#begin('/etc/vim/bundle/')
     " Plugin 'spotdiff.vim'
     " Plugin 'diffchar.vim'
 
-    Plugin 'Vim-Goto-Header'
         let g:goto_header_search_flags = "-t f -s"
         let g:goto_header_excludes_dirs = []
         let g:goto_header_open_in_new_tab = 0
@@ -359,28 +312,18 @@ else:
 EOF
 
 
-    Plugin 'miniterm.vim'
 
-    Plugin 'vim-flog'
     "https://github.com/rbong/vim-flog/issues/111
     let g:flog_use_internal_lua = 1
 
 
-    Plugin 'git-messenger.vim'
 
-    Plugin 'vim-fubitive'
 
-    Plugin 'vim-rhubarb'
 
-    Plugin 'fugitive-gitlab.vim'
 
-    Plugin 'kotlin-vim'
 
-    Plugin 'vim-slime'
 
-    Plugin 'vim-gutentags'
 
-    Plugin 'gutentags_plus'
         " enable gtags module
         let g:gutentags_modules = ['ctags', 'gtags_cscope']
 
@@ -513,9 +456,7 @@ EOF
     "      \ 'ring_scope':       1024,
     "      \ 'ring_update_ms':   1000,
     "      \ }
-    Plugin 'copilot.vim'
 
-    Plugin 'vim-jsonviewer'
         nmap <leader>jv :call jsonviewer#init()<CR>
         " Override <leader>tb for JSON files
         augroup JsonOverride
@@ -523,14 +464,9 @@ EOF
           autocmd FileType json nnoremap <silent> <leader>tb :call jsonviewer#init()<CR>
         augroup END
 
-    Plugin 'vim-boxdraw'
 
-    Plugin 'vira'
 
-    Plugin 'ctags-difftastic-semantic-diff-vim'
 
-    Plugin 'NeoDebug'
-call vundle#end()
 
 
 filetype plugin indent on
@@ -581,6 +517,9 @@ set wildignore+=*.rar,*.tar,*.tar.gz,*.tar.xz,*.tar.bz2
 set wildignore+=*.pdf,*.aux,*.log,*.nav,*.out,*.pytxcode
 set wildignore+=*.snm,*.toc,*.vrb
 set wildignore+=*.pptx
+if filereadable('/etc/vim/lsp-examples/vimrc.generated')
+  source /etc/vim/lsp-examples/vimrc.generated
+endif
 if !exists('g:ycm_language_server')
   let g:ycm_language_server = []
 endif

@@ -1,15 +1,16 @@
 #!/bin/bash
+
 plugins=(
     https://github.com/ycm-core/YouCompleteMe.git                    # autocompleter
     https://github.com/vim-latex/vim-latex.git                       # latex tools
-    https://github.com/include-what-you-use/include-what-you-use.git # include what you use
+    # https://github.com/include-what-you-use/include-what-you-use.git # include what you use
     https://github.com/preservim/tagbar.git                          # tag bar
     https://github.com/dense-analysis/ale.git                        # linter
     https://github.com/puremourning/vimspector.git                   # debugger
     https://github.com/kkoomen/vim-doge.git                          # automatic documentation generation
     https://github.com/ilyachur/cmake4vim.git                        # cmake tools
     https://github.com/liuchengxu/vim-clap.git                       # fuzzy finder
-    https://github.com/liuchengxu/vista.vim                          # tag viewer
+    # https://github.com/liuchengxu/vista.vim                        # tag viewer
     https://github.com/stevearc/vim-arduino.git                      # arduino interface
     https://github.com/ilyachur/gtest-vim
     https://github.com/Yohannfra/Vim-Goto-Header.git                 # switch between header and source
@@ -19,12 +20,8 @@ plugins=(
     https://github.com/github/copilot.vim.git
     https://github.com/rafaelrojasmiliani/ctags-difftastic-semantic-diff-vim
     https://github.com/cpiger/NeoDebug.git
+    # https://github.com/ggml-org/llama.vim.git                      # requires Vim >= 9.1
 )
-
-vim_version=$(vim --version | awk 'NR==1 {print $5}')
-if awk -v v="$vim_version" 'BEGIN {exit !(v >= 9.1)}'; then
-    plugins+=("https://github.com/ggml-org/llama.vim.git")
-fi
 
 main() {
     set -xeu
@@ -68,7 +65,7 @@ main() {
 
     pip3 install --no-cache-dir fortls python-ctags3
 
-    # --------------  dev dotfiles & vimrc
+    # --------------  dev dotfiles
     cp "${SCRIPT_DIR}/ctags" /etc/vim/
     cp "${SCRIPT_DIR}/cmake_kits.cmake" /etc/vim/
     cp "${SCRIPT_DIR}/ycm_extra_conf.py" /etc/vim/ycm_extra_conf.py
@@ -76,7 +73,6 @@ main() {
         cp "${SCRIPT_DIR}/gdbinit" /etc/gdb/
         cp "${SCRIPT_DIR}/printers.py" /etc/gdb/
     fi
-    bash "${SCRIPT_DIR}/generate_vimrc.bash"
 
     # --------------  install doge
     if [[ ! -d /opt/msvc ]]; then

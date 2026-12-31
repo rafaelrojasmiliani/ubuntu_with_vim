@@ -181,7 +181,7 @@ shared scripts and Vim configuration under `configfiles/`.
 
 Key configuration files live in `configfiles/`:
 
-- `vimrc`, `vimrc_latex`, `after.vim`, and `generate_vimrc.bash` – shared Vim settings with per-image `vimrc` generation based on installed plugins.
+- `vimrc`, `vimrc_latex`, and `after.vim` – shared static `vimrc` that automatically loads every plugin installed under `/etc/vim/bundle/` and conditionally sources YCM LSP configs.
 - `install_vim_plugins_{core,build,ros}.bash` – install lightweight core plugins, compiled dev plugins (`YouCompleteMe`, `vimspector`, `vim-clap`, `lsp-examples`), and ROS snippets per layer.
 - `ycm_extra_conf.py` variants – code-completion defaults for general C++, ROS,
   and ROS 2 projects.

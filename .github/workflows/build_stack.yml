@@ -38,7 +38,6 @@ jobs:
       file_triggers: >-
         ["configfiles/install_ubuntu_core.bash",
         "configfiles/install_vim_plugins_core.bash",
-        "configfiles/generate_vimrc.bash",
         "configfiles/vimrc",
         "configfiles/after.vim",
         "configfiles/bashrc",
@@ -59,8 +58,6 @@ jobs:
       file_triggers: >-
         ["configfiles/install_ubuntu_build.bash",
         "configfiles/install_vim_plugins_build.bash",
-        "configfiles/generate_vimrc.bash",
-        "configfiles/vimrc",
         "configfiles/ctags",
         "configfiles/cmake_kits.cmake",
         "configfiles/ycm_extra_conf.py",
@@ -99,8 +96,6 @@ jobs:
       file_triggers: >-
         ["configfiles/install_ros_packages.bash",
         "configfiles/install_vim_plugins_ros.bash",
-        "configfiles/generate_vimrc.bash",
-        "configfiles/vimrc",
         "${{ inputs.ros_ycm_file }}",
         "configfiles/versions/ros-${{ inputs.ros_distro }}.bash"]
     secrets:

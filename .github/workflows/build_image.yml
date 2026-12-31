@@ -1,27 +1,23 @@
 # Workflow sketch:
-# - Triggered via workflow_call with metadata that describes the target images.
-# - Compares Docker Hub timestamps with Dockerfiles and trigger files to decide if a rebuild is needed.
-# - Logs into Docker Hub, sets up Buildx, and builds/pushes the base image when changes are detected.
-# - Optionally builds and pushes a final ready-to-use image that layers on top of the freshly built base image.
+# - Triggered via workflow_call with metadata that describes the target image.
+# - Compares Docker Hub timestamps with the Dockerfile and trigger files to decide if a rebuild is needed.
+# - Logs into Docker Hub, sets up Buildx (and QEMU for arm64), and builds/pushes the image when changes are detected.
 name: Build Docker Image
 on:
   workflow_call:
     inputs:
-      # -------------------------
-      # Inputs for the base image
-      # -------------------------
-      image_name:  # Name of the base image
+      image_name:  # Name of the target image
         required: true
         type: string
-      file_name:  # Name of the docker file used to build the base image
+      file_name:  # Name of the Dockerfile used to build the image
         required: true
         type: string
-      # Name of the base image (passed as BASEIMAGE build-arg; may be empty for Dockerfiles without that ARG)
+      # Name of the parent image (passed as BASEIMAGE build-arg; may be empty for Dockerfiles without that ARG)
       base_image:
         required: false
         type: string
         default: ""
-      ros_distro:  # ROS ros_distro in case of building a ROS image
+      ros_distro:  # ROS distro in case of building a ROS image
         required: false
         type: string
       platforms:  # Target platforms for buildx (empty = runner default)
@@ -39,16 +35,6 @@ on:
       file_triggers:  # Files that if modified trigger the build of the image
         required: true
         type: string
-      # -------------------------
-      # Inputs for the final image
-      # -------------------------
-      final_image_name:
-        required: false
-        type: string
-        default: ""
-      ycm_file:
-        required: false
-        type: string
     secrets:
       DOCKER_USERNAME:
         required: true
@@ -56,11 +42,6 @@ on:
         required: true
 
 jobs:
-  # --------------------------------------------------------------
-  # --------------------------------------------------------------
-  # ---   Builds the base image ----------------------------------
-  # --------------------------------------------------------------
-  # --------------------------------------------------------------
   build:
     runs-on: ubuntu-latest
     steps:
@@ -145,94 +126,3 @@ jobs:
             ${{ inputs.base_image != '' && format('BASEIMAGE={0}', inputs.base_image) || '' }}
             ${{ inputs.ros_distro != '' && format('DISTRO={0}', inputs.ros_distro) || '' }}
             ${{ inputs.extra_build_args }}
-
-  # --------------------------------------------------------------
-  # --------------------------------------------------------------
-  # --------------------------------------------------------------
-  # --------------------------------------------------------------
-  # ---   Builds the Final image----------------------------------
-  # ---   use teh cpp_vim.dockerfile file to build
-  # ---   the ready-to-use image
-  # --------------------------------------------------------------
-  # --------------------------------------------------------------
-  # --------------------------------------------------------------
-  # --------------------------------------------------------------
-  build_final:
-    if: ${{ inputs.final_image_name != '' }}
-    needs: build
-    runs-on: ubuntu-latest
-    continue-on-error: true
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-        with:
-          fetch-depth: "0"
-
-      - name: Check if final image needs rebuild
-        id: check_rebuild
-        env:
-          FINAL_IMAGE_NAME: ${{ inputs.final_image_name }}
-          IMAGE_NAME: ${{ inputs.image_name }}
-          YCM_FILE: ${{ inputs.ycm_file }}
-        run: |
-          set -xeu
-          should_rebuild=false
-          final_tag=$(echo "$FINAL_IMAGE_NAME" | sed 's/:/\/tags\//')
-          final_updated=$(curl -s "https://hub.docker.com/v2/repositories/${final_tag}" | jq -r '.last_updated' || true)
-          image_time=$(date -d "${final_updated:-null}" +%s 2>/dev/null || echo 0)
-          base_tag=$(echo "$IMAGE_NAME" | sed 's/:/\/tags\//')
-          base_updated=$(curl -s "https://hub.docker.com/v2/repositories/${base_tag}" | jq -r '.last_updated' || true)
-          base_image_time=$(date -d "${base_updated:-null}" +%s 2>/dev/null || echo 0)
-
-          if [ "$image_time" -lt "$base_image_time" ]; then
-            echo "Base image $IMAGE_NAME updated at $base_image_time (image: $image_time). Triggering rebuild."
-            should_rebuild=true
-          fi
-
-          if [ "$should_rebuild" = "false" ]; then
-            for file in \
-              cpp_vim.dockerfile \
-              ./configfiles/vimrc \
-              "$YCM_FILE" \
-              ./configfiles/ctags \
-              ./configfiles/gdbinit \
-              ./configfiles/cmake_kits.cmake \
-              ./configfiles/bashrc \
-              ./configfiles/after.vim \
-              ./configfiles/gitconfig \
-              ./configfiles/printers.py \
-              ./configfiles/install_vim_plugins.bash
-            do
-              file_time=$(date -d "$(git log -1 --format=%cd --date=iso -- "$file")" +%s)
-              echo "File: $file => $file_time"
-              if [ "$image_time" -lt "$file_time" ]; then
-                echo "File $file modified after image build at time $file_time. Triggering rebuild."
-                should_rebuild=true
-                break
-              fi
-            done
-          fi
-
-          echo "should_rebuild=$should_rebuild" >> $GITHUB_OUTPUT
-
-      - name: login to dockerhub
-        if: steps.check_rebuild.outputs.should_rebuild == 'true'
-        uses: docker/login-action@v3
-        with:
-          username: ${{ secrets.DOCKER_USERNAME }}
-          password: ${{ secrets.DOCKER_PASSWORD }}
-
-      - name: Set up Docker Buildx
-        if: steps.check_rebuild.outputs.should_rebuild == 'true'
-        uses: docker/setup-buildx-action@v3
-
-      - name: Build and push image
-        if: steps.check_rebuild.outputs.should_rebuild == 'true'
-        uses: docker/build-push-action@v6
-        with:
-          tags: ${{ inputs.final_image_name }}
-          file: cpp_vim.dockerfile
-          push: true
-          build-args: |
-            BASEIMAGE=${{ inputs.image_name }}
-            YCM_FILE=${{ inputs.ycm_file }}

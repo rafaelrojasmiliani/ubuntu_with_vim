@@ -1,6 +1,7 @@
 # Workflow sketch:
 # - Reusable vertical stack workflow for a single Ubuntu release and optional ROS/MoveIt/FreeCAD chain.
-# - Runs base -> ros -> (moveit, moveit_source) -> freecad_daily independently of other Ubuntu/ROS versions.
+# - Runs core -> build -> dev (cpp-vim) -> ros (ros-vim) -> (moveit, moveit_source) -> freecad_daily
+#   independently of other Ubuntu/ROS versions using stack.dockerfile targets.
 name: Build Image Stack
 on:
   workflow_call:
@@ -27,38 +28,81 @@ on:
         required: true
 
 jobs:
-  base:
+  core:
     uses: ./.github/workflows/build_image.yml
     with:
-      image_name: "rafa606/ubuntu:${{ inputs.ubuntu }}"
-      file_name: "base.dockerfile"
+      image_name: "rafa606/ubuntu-core:${{ inputs.ubuntu }}"
+      file_name: "stack.dockerfile"
+      target: "core"
       base_image: "ubuntu:${{ inputs.ubuntu }}"
       file_triggers: >-
         ["configfiles/install_ubuntu_core.bash",
-        "configfiles/install_ubuntu_build.bash",
-        "configfiles/install_ubuntu_dev.bash",
-        "configfiles/install_vim_plugins_base.bash",
+        "configfiles/install_vim_plugins_core.bash",
+        "configfiles/generate_vimrc.bash",
+        "configfiles/vimrc",
+        "configfiles/after.vim",
+        "configfiles/bashrc",
+        "configfiles/gitconfig",
         "configfiles/versions/ubuntu-${{ inputs.ubuntu }}.bash"]
-      final_image_name: "rafa606/cpp-vim:${{ inputs.ubuntu }}"
-      ycm_file: "configfiles/ycm_extra_conf.py"
+    secrets:
+      DOCKER_USERNAME: ${{ secrets.DOCKER_USERNAME }}
+      DOCKER_PASSWORD: ${{ secrets.DOCKER_PASSWORD }}
+
+  build:
+    needs: core
+    uses: ./.github/workflows/build_image.yml
+    with:
+      image_name: "rafa606/ubuntu-build:${{ inputs.ubuntu }}"
+      file_name: "stack.dockerfile"
+      target: "build"
+      base_image: "rafa606/ubuntu-core:${{ inputs.ubuntu }}"
+      file_triggers: >-
+        ["configfiles/install_ubuntu_build.bash",
+        "configfiles/install_vim_plugins_build.bash",
+        "configfiles/generate_vimrc.bash",
+        "configfiles/vimrc",
+        "configfiles/ctags",
+        "configfiles/cmake_kits.cmake",
+        "configfiles/ycm_extra_conf.py",
+        "configfiles/gdbinit",
+        "configfiles/printers.py",
+        "configfiles/versions/ubuntu-${{ inputs.ubuntu }}.bash"]
+    secrets:
+      DOCKER_USERNAME: ${{ secrets.DOCKER_USERNAME }}
+      DOCKER_PASSWORD: ${{ secrets.DOCKER_PASSWORD }}
+
+  dev:
+    needs: build
+    uses: ./.github/workflows/build_image.yml
+    with:
+      image_name: "rafa606/cpp-vim:${{ inputs.ubuntu }}"
+      file_name: "stack.dockerfile"
+      target: "dev"
+      base_image: "rafa606/ubuntu-build:${{ inputs.ubuntu }}"
+      file_triggers: >-
+        ["configfiles/install_ubuntu_dev.bash",
+        "configfiles/versions/ubuntu-${{ inputs.ubuntu }}.bash"]
     secrets:
       DOCKER_USERNAME: ${{ secrets.DOCKER_USERNAME }}
       DOCKER_PASSWORD: ${{ secrets.DOCKER_PASSWORD }}
 
   ros:
     if: ${{ inputs.ros_distro != '' }}
-    needs: base
+    needs: dev
     uses: ./.github/workflows/build_image.yml
     with:
-      file_name: "ros.dockerfile"
-      base_image: "rafa606/ubuntu:${{ inputs.ubuntu }}"
-      image_name: "rafa606/ros:${{ inputs.ros_distro }}"
+      image_name: "rafa606/ros-vim:${{ inputs.ros_distro }}"
+      file_name: "stack.dockerfile"
+      target: "ros"
+      base_image: "rafa606/cpp-vim:${{ inputs.ubuntu }}"
       ros_distro: "${{ inputs.ros_distro }}"
       file_triggers: >-
         ["configfiles/install_ros_packages.bash",
+        "configfiles/install_vim_plugins_ros.bash",
+        "configfiles/generate_vimrc.bash",
+        "configfiles/vimrc",
+        "${{ inputs.ros_ycm_file }}",
         "configfiles/versions/ros-${{ inputs.ros_distro }}.bash"]
-      final_image_name: "rafa606/ros-vim:${{ inputs.ros_distro }}"
-      ycm_file: "${{ inputs.ros_ycm_file }}"
     secrets:
       DOCKER_USERNAME: ${{ secrets.DOCKER_USERNAME }}
       DOCKER_PASSWORD: ${{ secrets.DOCKER_PASSWORD }}
@@ -68,13 +112,12 @@ jobs:
     needs: ros
     uses: ./.github/workflows/build_image.yml
     with:
-      file_name: "moveit.dockerfile"
-      base_image: "rafa606/ros:${{ inputs.ros_distro }}"
-      image_name: "rafa606/moveit:${{ inputs.ros_distro }}"
+      image_name: "rafa606/moveit-vim:${{ inputs.ros_distro }}"
+      file_name: "stack.dockerfile"
+      target: "moveit"
+      base_image: "rafa606/ros-vim:${{ inputs.ros_distro }}"
       ros_distro: "${{ inputs.ros_distro }}"
       file_triggers: '["configfiles/install_moveit_packages.bash"]'
-      final_image_name: "rafa606/moveit-vim:${{ inputs.ros_distro }}"
-      ycm_file: "${{ inputs.ros_ycm_file }}"
     secrets:
       DOCKER_USERNAME: ${{ secrets.DOCKER_USERNAME }}
       DOCKER_PASSWORD: ${{ secrets.DOCKER_PASSWORD }}
@@ -84,13 +127,12 @@ jobs:
     needs: ros
     uses: ./.github/workflows/build_image.yml
     with:
-      file_name: "moveit_source.dockerfile"
-      base_image: "rafa606/ros:${{ inputs.ros_distro }}"
-      image_name: "rafa606/moveit-source:${{ inputs.ros_distro }}"
+      image_name: "rafa606/moveit-source-vim:${{ inputs.ros_distro }}"
+      file_name: "stack.dockerfile"
+      target: "moveit_source"
+      base_image: "rafa606/ros-vim:${{ inputs.ros_distro }}"
       ros_distro: "${{ inputs.ros_distro }}"
       file_triggers: '["configfiles/install_moveit_source_packages.bash"]'
-      final_image_name: "rafa606/moveit-source-vim:${{ inputs.ros_distro }}"
-      ycm_file: "${{ inputs.ros_ycm_file }}"
     secrets:
       DOCKER_USERNAME: ${{ secrets.DOCKER_USERNAME }}
       DOCKER_PASSWORD: ${{ secrets.DOCKER_PASSWORD }}

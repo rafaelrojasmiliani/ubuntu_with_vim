@@ -41,8 +41,7 @@ jobs:
         "configfiles/vimrc",
         "configfiles/after.vim",
         "configfiles/bashrc",
-        "configfiles/gitconfig",
-        "configfiles/versions/ubuntu-${{ inputs.ubuntu }}.bash"]
+        "configfiles/gitconfig"]
     secrets:
       DOCKER_USERNAME: ${{ secrets.DOCKER_USERNAME }}
       DOCKER_PASSWORD: ${{ secrets.DOCKER_PASSWORD }}
@@ -63,7 +62,7 @@ jobs:
         "configfiles/ycm_extra_conf.py",
         "configfiles/gdbinit",
         "configfiles/printers.py",
-        "configfiles/versions/ubuntu-${{ inputs.ubuntu }}.bash"]
+        "configfiles/versions/ubuntu-${{ inputs.ubuntu }}-build.bash"]
     secrets:
       DOCKER_USERNAME: ${{ secrets.DOCKER_USERNAME }}
       DOCKER_PASSWORD: ${{ secrets.DOCKER_PASSWORD }}
@@ -78,7 +77,7 @@ jobs:
       base_image: "rafa606/ubuntu-build:${{ inputs.ubuntu }}"
       file_triggers: >-
         ["configfiles/install_ubuntu_dev.bash",
-        "configfiles/versions/ubuntu-${{ inputs.ubuntu }}.bash"]
+        "configfiles/versions/ubuntu-${{ inputs.ubuntu }}-dev.bash"]
     secrets:
       DOCKER_USERNAME: ${{ secrets.DOCKER_USERNAME }}
       DOCKER_PASSWORD: ${{ secrets.DOCKER_PASSWORD }}

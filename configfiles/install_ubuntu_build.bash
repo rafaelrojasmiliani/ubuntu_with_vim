@@ -6,12 +6,12 @@ main() {
 
     DISTRIB_RELEASE=$(lsb_release -sr 2>/dev/null)
     SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-    VERSION_FILE="${SCRIPT_DIR}/versions/ubuntu-${DISTRIB_RELEASE}.bash"
+    VERSION_FILE="${SCRIPT_DIR}/versions/ubuntu-${DISTRIB_RELEASE}-build.bash"
     if [[ -f "$VERSION_FILE" ]]; then
         source "$VERSION_FILE"
     else
-        echo "Warning: $VERSION_FILE not found, falling back to ubuntu-20.04.bash" >&2
-        source "${SCRIPT_DIR}/versions/ubuntu-20.04.bash"
+        echo "Warning: $VERSION_FILE not found, falling back to ubuntu-20.04-build.bash" >&2
+        source "${SCRIPT_DIR}/versions/ubuntu-20.04-build.bash"
     fi
 
     apt-get update &&

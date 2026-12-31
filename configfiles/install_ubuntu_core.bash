@@ -43,13 +43,12 @@ main() {
             zenity
 
     DISTRIB_RELEASE=$(lsb_release -sr 2>/dev/null)
-    SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-    VERSION_FILE="${SCRIPT_DIR}/versions/ubuntu-${DISTRIB_RELEASE}.bash"
-    if [[ -f "$VERSION_FILE" ]]; then
-        source "$VERSION_FILE"
+    if [[ "${DISTRIB_RELEASE%%.*}" -lt 24 ]]; then
+        INSTALL_VIM_PPA=true
+        CORE_APT_PACKAGES=(lsb-core netcat vim-gtk)
     else
-        echo "Warning: $VERSION_FILE not found, falling back to ubuntu-20.04.bash" >&2
-        source "${SCRIPT_DIR}/versions/ubuntu-20.04.bash"
+        INSTALL_VIM_PPA=false
+        CORE_APT_PACKAGES=(netcat-openbsd ncat vim-gtk3)
     fi
 
     # --------------------

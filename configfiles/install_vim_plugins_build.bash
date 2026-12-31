@@ -61,6 +61,8 @@ main() {
     # --------------  install maple with cargo and vim-clap
     source /root/.cargo/env
     cd /etc/vim/bundle/vim-clap && cargo build --release
+    rm -rf /etc/vim/bundle/vim-clap/target/release/{build,deps,examples,incremental,.fingerprint} \
+        /root/.cargo/registry /root/.cargo/git
 
     # --------------  install ycm lsp
     export NVM_DIR=/opt/nvm

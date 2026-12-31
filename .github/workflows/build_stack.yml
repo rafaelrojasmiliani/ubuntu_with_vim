@@ -33,7 +33,10 @@ jobs:
       image_name: "rafa606/ubuntu:${{ inputs.ubuntu }}"
       file_name: "base.dockerfile"
       base_image: "ubuntu:${{ inputs.ubuntu }}"
-      file_triggers: '["configfiles/install_ubuntu_base.bash", "configfiles/install_vim_plugins_base.bash", "configfiles/versions/ubuntu-${{ inputs.ubuntu }}.bash"]'
+      file_triggers: >-
+        ["configfiles/install_ubuntu_base.bash",
+        "configfiles/install_vim_plugins_base.bash",
+        "configfiles/versions/ubuntu-${{ inputs.ubuntu }}.bash"]
       final_image_name: "rafa606/cpp-vim:${{ inputs.ubuntu }}"
       ycm_file: "configfiles/ycm_extra_conf.py"
     secrets:
@@ -49,7 +52,9 @@ jobs:
       base_image: "rafa606/ubuntu:${{ inputs.ubuntu }}"
       image_name: "rafa606/ros:${{ inputs.ros_distro }}"
       ros_distro: "${{ inputs.ros_distro }}"
-      file_triggers: '["configfiles/install_ros_packages.bash", "configfiles/versions/ros-${{ inputs.ros_distro }}.bash"]'
+      file_triggers: >-
+        ["configfiles/install_ros_packages.bash",
+        "configfiles/versions/ros-${{ inputs.ros_distro }}.bash"]
       final_image_name: "rafa606/ros-vim:${{ inputs.ros_distro }}"
       ycm_file: "${{ inputs.ros_ycm_file }}"
     secrets:

@@ -63,6 +63,7 @@ jobs:
     secrets:
       DOCKER_USERNAME: ${{ secrets.DOCKER_USERNAME }}
       DOCKER_PASSWORD: ${{ secrets.DOCKER_PASSWORD }}
+
   # -------------------------------------- #
   # -------------------------------------- #
   # ----   ubuntu with llama cpp  -------- #
@@ -97,6 +98,7 @@ jobs:
     secrets:
       DOCKER_USERNAME: ${{ secrets.DOCKER_USERNAME }}
       DOCKER_PASSWORD: ${{ secrets.DOCKER_PASSWORD }}
+
   build_lutris:
     name: Image for Lutris and gaming
     uses: ./.github/workflows/build_image.yml

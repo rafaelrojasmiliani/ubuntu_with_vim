@@ -10,32 +10,33 @@ on:
       # -------------------------
       # Inputs for the base image
       # -------------------------
-      image_name: # Name of the base image
+      image_name:  # Name of the base image
         required: true
         type: string
-      file_name: # Name of the docker file used to build the base image
+      file_name:  # Name of the docker file used to build the base image
         required: true
         type: string
-      base_image: # Name of the base image (passed as BASEIMAGE build-arg; may be empty for Dockerfiles without that ARG)
+      # Name of the base image (passed as BASEIMAGE build-arg; may be empty for Dockerfiles without that ARG)
+      base_image:
         required: false
         type: string
         default: ""
-      ros_distro: # ROS ros_distro in case of building a ROS image
+      ros_distro:  # ROS ros_distro in case of building a ROS image
         required: false
         type: string
-      platforms: # Target platforms for buildx (empty = runner default)
-        required: false
-        type: string
-        default: ""
-      target: # Build stage to target (empty = final stage)
+      platforms:  # Target platforms for buildx (empty = runner default)
         required: false
         type: string
         default: ""
-      extra_build_args: # Additional multiline KEY=VALUE build args
+      target:  # Build stage to target (empty = final stage)
         required: false
         type: string
         default: ""
-      file_triggers: # Files that if modified trigger the build of the image
+      extra_build_args:  # Additional multiline KEY=VALUE build args
+        required: false
+        type: string
+        default: ""
+      file_triggers:  # Files that if modified trigger the build of the image
         required: true
         type: string
       # -------------------------
@@ -78,11 +79,15 @@ jobs:
         run: |
           set -xeu
           should_rebuild=false
-          image_time=$(date -d "$(curl -s https://hub.docker.com/v2/repositories/$(echo "$IMAGE_NAME" | sed 's/:/\/tags\//') | jq -r '.last_updated')" +%s 2>/dev/null || echo 0)
+          image_tag=$(echo "$IMAGE_NAME" | sed 's/:/\/tags\//')
+          image_updated=$(curl -s "https://hub.docker.com/v2/repositories/${image_tag}" | jq -r '.last_updated')
+          image_time=$(date -d "$image_updated" +%s 2>/dev/null || echo 0)
           base_image_time=0
           if [ -n "$BASE_IMAGE" ]; then
             base_repo=$(echo "$BASE_IMAGE" | grep -q '/' && echo "$BASE_IMAGE" || echo "library/$BASE_IMAGE")
-            base_image_time=$(date -d "$(curl -s https://hub.docker.com/v2/repositories/$(echo "$base_repo" | sed 's/:/\/tags\//') | jq -r '.last_updated')" +%s 2>/dev/null || echo 0)
+            base_tag=$(echo "$base_repo" | sed 's/:/\/tags\//')
+            base_updated=$(curl -s "https://hub.docker.com/v2/repositories/${base_tag}" | jq -r '.last_updated')
+            base_image_time=$(date -d "$base_updated" +%s 2>/dev/null || echo 0)
           fi
 
           if [ "$image_time" -lt "$base_image_time" ]; then
@@ -172,8 +177,12 @@ jobs:
         run: |
           set -xeu
           should_rebuild=false
-          image_time=$(date -d "$(curl -s https://hub.docker.com/v2/repositories/$(echo "$FINAL_IMAGE_NAME" | sed 's/:/\/tags\//') | jq -r '.last_updated')" +%s 2>/dev/null || echo 0)
-          base_image_time=$(date -d "$(curl -s https://hub.docker.com/v2/repositories/$(echo "$IMAGE_NAME" | sed 's/:/\/tags\//') | jq -r '.last_updated')" +%s 2>/dev/null || echo 0)
+          final_tag=$(echo "$FINAL_IMAGE_NAME" | sed 's/:/\/tags\//')
+          final_updated=$(curl -s "https://hub.docker.com/v2/repositories/${final_tag}" | jq -r '.last_updated')
+          image_time=$(date -d "$final_updated" +%s 2>/dev/null || echo 0)
+          base_tag=$(echo "$IMAGE_NAME" | sed 's/:/\/tags\//')
+          base_updated=$(curl -s "https://hub.docker.com/v2/repositories/${base_tag}" | jq -r '.last_updated')
+          base_image_time=$(date -d "$base_updated" +%s 2>/dev/null || echo 0)
 
           if [ "$image_time" -lt "$base_image_time" ]; then
             echo "Base image $IMAGE_NAME updated at $base_image_time (image: $image_time). Triggering rebuild."

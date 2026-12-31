@@ -17,5 +17,8 @@ BUILD_APT_PACKAGES=(
 )
 
 BUILD_PIP_PACKAGES=(
-    python-ctags3
+    # PyPI 1.6.0 does not compile on Python 3.14. This upstream commit fixes it;
+    # go back to plain "python-ctags3" once a newer version is released.
+    "python-ctags3 @ https://github.com/jonashaag/python-ctags/archive/7bcdc59a31c16d4ed771f9ff18196dbd196d1acb.tar.gz"
+    pydriller
 )

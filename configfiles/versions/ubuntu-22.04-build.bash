@@ -17,4 +17,5 @@ BUILD_PIP_PACKAGES=(
     pip
     bashate
     python-ctags3
+    pydriller
 )

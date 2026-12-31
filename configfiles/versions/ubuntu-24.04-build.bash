@@ -18,4 +18,5 @@ BUILD_APT_PACKAGES=(
 
 BUILD_PIP_PACKAGES=(
     python-ctags3
+    pydriller
 )

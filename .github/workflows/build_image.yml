@@ -6,10 +6,10 @@ name: Build Docker Image
 on:
   workflow_call:
     inputs:
-      image_name:  # Name of the target image
+      image_name: # Name of the target image
         required: true
         type: string
-      file_name:  # Name of the Dockerfile used to build the image
+      file_name: # Name of the Dockerfile used to build the image
         required: true
         type: string
       # Name of the parent image (passed as BASEIMAGE build-arg; may be empty for Dockerfiles without that ARG)
@@ -17,22 +17,22 @@ on:
         required: false
         type: string
         default: ""
-      ros_distro:  # ROS distro in case of building a ROS image
+      ros_distro: # ROS distro in case of building a ROS image
         required: false
         type: string
-      platforms:  # Target platforms for buildx (empty = runner default)
-        required: false
-        type: string
-        default: ""
-      target:  # Build stage to target (empty = final stage)
+      platforms: # Target platforms for buildx (empty = runner default)
         required: false
         type: string
         default: ""
-      extra_build_args:  # Additional multiline KEY=VALUE build args
+      target: # Build stage to target (empty = final stage)
         required: false
         type: string
         default: ""
-      file_triggers:  # Files that if modified trigger the build of the image
+      extra_build_args: # Additional multiline KEY=VALUE build args
+        required: false
+        type: string
+        default: ""
+      file_triggers: # Files that if modified trigger the build of the image
         required: true
         type: string
     secrets:
@@ -43,6 +43,7 @@ on:
 
 jobs:
   build:
+    name: ${{ inputs.image_name }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code

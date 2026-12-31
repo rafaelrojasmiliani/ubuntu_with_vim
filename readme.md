@@ -14,10 +14,12 @@ change.
 
 | Docker Hub repository | Notes |
 | --- | --- |
-| [`rafa606/cpp-vim:{20.04,22.04,24.04}`](https://hub.docker.com/r/rafa606/cpp-vim) | Daily driver development image with the full Vim setup layered on each Ubuntu release. |
-| [`rafa606/ros-vim:{noetic,humble,jazzy}`](https://hub.docker.com/r/rafa606/ros-vim) | ROS-ready Vim environment matching the ROS tags above. |
+| [`rafa606/ubuntu-core:{20.04,22.04,24.04,26.04}`](https://hub.docker.com/r/rafa606/ubuntu-core) | Minimal Ubuntu base with `sudo`, `git`, `curl`, `wget`, networking tools, and lightweight Vim plugins. |
+| [`rafa606/ubuntu-build:{20.04,22.04,24.04,26.04}`](https://hub.docker.com/r/rafa606/ubuntu-build) | Compilers (`gcc`, `clang`, `cmake`, `rust`, `node`), debuggers, linters, taggers, and compiled Vim plugins (YCM, ALE, Vimspector). |
+| [`rafa606/cpp-vim:{20.04,22.04,24.04,26.04}`](https://hub.docker.com/r/rafa606/cpp-vim) | Daily driver scientific/robotics development image layered on `ubuntu-build` (Eigen, IPOPT, ifopt, Pinocchio, Ruckig, SciPy). |
+| [`rafa606/ros-vim:{noetic,humble,jazzy}`](https://hub.docker.com/r/rafa606/ros-vim) | ROS-ready Vim environment layered on `cpp-vim` with ROS snippets and Catkin/Ament YCM configs. |
 | [`rafa606/moveit-vim:{noetic,humble,jazzy}`](https://hub.docker.com/r/rafa606/moveit-vim) | MoveIt + Vim tooling for Noetic, Humble, and Jazzy. |
-| [`rafa606/moveit-source-vim:{noetic,humble,jazzy}`](https://hub.docker.com/r/rafa606/moveit-source-vim) | ROS-ready Vim environment matching all requirements to build MoveItg in Noetic, Humble, and Jazzy. |
+| [`rafa606/moveit-source-vim:{noetic,humble,jazzy}`](https://hub.docker.com/r/rafa606/moveit-source-vim) | ROS-ready Vim environment matching all requirements to build MoveIt in Noetic, Humble, and Jazzy. |
 
 Each repository publishes tags that mirror the version listed in the workflow
 (`20.04`, `22.04`, `24.04`, `noetic`, `humble`, `jazzy`). Pull the variant you
@@ -163,11 +165,8 @@ making it easy to index robot descriptions alongside source code.
 # What's inside?
 | Dockerfile | Base image | Purpose |
 | --- | --- | --- |
-| `base.dockerfile` | Any Ubuntu image (set with `BASEIMAGE`) | Installs compilers, debuggers, Rust, Arduino CLI, modern CMake, and the core Vim plugin stack used by the other images. |
-| `cpp_vim.dockerfile` | `BASEIMAGE` from above | Adds the full Vim configuration, copies dotfiles, and wires in `YouCompleteMe` using the `YCM_FILE` argument to pick the completion config. |
+| `stack.dockerfile` | Any parent image (set with `BASEIMAGE` + `--target`) | Multi-stage Dockerfile for the full stack: `core`, `build`, `dev` (`cpp-vim`), `ros` (`ros-vim`), `moveit` (`moveit-vim`), and `moveit_source` (`moveit-source-vim`). |
 | `alpine_cpp_vim.dockerfile` | Alpine Linux | Minimal Alpine build with the same plugin lineup, toolchain packages, and optional C++ extras such as METIS, IPOPT, and ifopt. |
-| `ros.dockerfile` | `BASEIMAGE` + ROS distro | Installs binary ROS dependencies selected by `DISTRO` via `install_ros_packages.bash`. |
-| `moveit.dockerfile` / `moveit_source.dockerfile` | `BASEIMAGE` + ROS distro | Layer on MoveIt! dependencies either from packages or source checkout scripts. |
 | `latex.dockerfile` | Ubuntu latest | LaTeX-focused image with TeXLive, LanguageTool, YaLafi, and a slim Vim configuration tailored for TeX editing. |
 | `freecad_daily.dockerfile` | `BASEIMAGE` | Adds the FreeCAD daily PPA, plus a Miniconda environment pinned to FreeCAD 1.0 for CAD workflows. |
 | `lutris.dockerfile` | `BASEIMAGE` | Gaming utilities: Lutris, Wine, and GPU user-space dependencies for testing graphics stacks. |
@@ -182,13 +181,11 @@ shared scripts and Vim configuration under `configfiles/`.
 
 Key configuration files live in `configfiles/`:
 
-- `vimrc`, `vimrc_latex`, and `after.vim` – core settings shared by the images.
-- `install_vim_plugins_base.bash` and `install_vim_plugins.bash` – clone and
-  build the plugin suite plus extras such as `lsp-examples` and Vimspector
-  gadgets.
+- `vimrc`, `vimrc_latex`, `after.vim`, and `generate_vimrc.bash` – shared Vim settings with per-image `vimrc` generation based on installed plugins.
+- `install_vim_plugins_{core,build,ros}.bash` – install lightweight core plugins, compiled dev plugins (`YouCompleteMe`, `vimspector`, `vim-clap`, `lsp-examples`), and ROS snippets per layer.
 - `ycm_extra_conf.py` variants – code-completion defaults for general C++, ROS,
   and ROS 2 projects.
-- Shell helpers like `install_ubuntu_base.bash`, `install_ros_packages.bash`,
+- Shell helpers like `install_ubuntu_{core,build,dev}.bash`, `install_ros_packages.bash`,
   and `install_moveit_packages.bash` provide the heavy lifting for toolchain and
   robotics dependencies.
 - Tag generator configuration files for Universal Ctags so ROS-focused file

@@ -16,6 +16,7 @@ RUN set -ex && \
     dbus-x11 \
     wget \
     git \
+    sudo \
     libgl1-mesa-dri \
     mesa-utils \
     libvulkan1 \

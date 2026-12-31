@@ -85,7 +85,7 @@ main() {
 
     # --------------  install doge
     if [[ ! -d /opt/msvc ]]; then
-        vim -c ':call doge#install()' -c 'sleep 300' -c 'qa!'
+        /etc/vim/bundle/vim-doge/scripts/install.sh /etc/vim/bundle/vim-doge
     fi
 
     # --------------  cleanup & permissions

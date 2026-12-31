@@ -87,8 +87,12 @@ main() {
     fi
 
     # --------------  cleanup & permissions
+    find /etc/vim/bundle/vimspector/gadgets/linux/download \
+        -type f \( -name "*.zip" -o -name "*.vsix" -o -name "*.tar.gz" \) -delete 2>/dev/null || true
+    npm cache clean --force || true
+    rm -rf /root/.npm
     find /etc/vim/bundle -type f \( -name "*.a" -o -name "*.o" \) -delete
-    find /etc/vim/bundle -type d -name ".git" -exec rm -rf {} +
+    find /etc/vim/bundle /etc/vim/lsp-examples -type d -name ".git" -exec rm -rf {} +
     chmod 777 /etc/vim/ /etc/vim/vimrc /etc/vim/bundle/
 }
 

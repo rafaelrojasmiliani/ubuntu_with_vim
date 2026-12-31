@@ -177,6 +177,8 @@ main() {
     nvm install 22
     echo 'source /opt/nvm/nvm.sh' >>/etc/bash.bashrc
     npm install -g --save-dev --save-exact htmlhint prettier fixjson
+    npm cache clean --force
+    rm -rf /root/.npm
 
     # ----------------------
     # Install version-specific Python build packages via pip
@@ -219,6 +221,7 @@ main() {
         rm -rf global-6.6.14 global-6.6.14.tar.gz
     fi
 
+    rm -rf /usr/share/man/* /usr/share/doc/* /usr/share/local/*
     apt-get clean
     rm -rf /var/lib/apt/lists/*
 }

@@ -30,7 +30,6 @@ main() {
             g++ \
             gdb \
             gfortran \
-            golang \
             jsonlint \
             libegl1-mesa-dev \
             libfmt-dev \
@@ -44,7 +43,6 @@ main() {
             libsqlite3-dev \
             libsvgpp-dev \
             libxml2-utils \
-            mono-complete \
             openjdk-21-jdk \
             patchelf \
             pkg-config \

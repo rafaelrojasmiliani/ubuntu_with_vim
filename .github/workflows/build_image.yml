@@ -24,6 +24,10 @@ on:
         required: false
         type: string
         default: ""
+      runner: # GitHub Actions runner label
+        required: false
+        type: string
+        default: "ubuntu-latest"
       target: # Build stage to target (empty = final stage)
         required: false
         type: string
@@ -44,7 +48,7 @@ on:
 jobs:
   build:
     name: ${{ inputs.image_name }}
-    runs-on: ubuntu-latest
+    runs-on: ${{ inputs.runner }}
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -105,7 +109,10 @@ jobs:
           password: ${{ secrets.DOCKER_PASSWORD }}
 
       - name: Set up QEMU
-        if: steps.check_rebuild.outputs.should_rebuild == 'true' && contains(inputs.platforms, 'arm64')
+        if: >-
+          steps.check_rebuild.outputs.should_rebuild == 'true'
+          && contains(inputs.platforms, 'arm64')
+          && !contains(inputs.runner, 'arm')
         uses: docker/setup-qemu-action@v3
         with:
           platforms: arm64

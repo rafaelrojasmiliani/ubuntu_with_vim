@@ -49,6 +49,26 @@ jobs:
       DOCKER_USERNAME: ${{ secrets.DOCKER_USERNAME }}
       DOCKER_PASSWORD: ${{ secrets.DOCKER_PASSWORD }}
 
+  stack_arm64:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - ubuntu: "24.04"
+            ros_distro: "jazzy"
+            ros_ycm_file: "configfiles/ycm_extra_conf_ros2.py"
+          - ubuntu: "26.04"
+            ros_distro: ""
+            ros_ycm_file: ""
+    uses: ./.github/workflows/build_stack_arm64.yml
+    with:
+      ubuntu: ${{ matrix.ubuntu }}
+      ros_distro: ${{ matrix.ros_distro }}
+      ros_ycm_file: ${{ matrix.ros_ycm_file }}
+    secrets:
+      DOCKER_USERNAME: ${{ secrets.DOCKER_USERNAME }}
+      DOCKER_PASSWORD: ${{ secrets.DOCKER_PASSWORD }}
+
   # ------------------------------------------------------------------- #
   # --------------            Other Images              -------------- #
   # ------------------------------------------------------------------- #

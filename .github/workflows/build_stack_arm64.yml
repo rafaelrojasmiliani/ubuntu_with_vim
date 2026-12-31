@@ -1,0 +1,144 @@
+# Workflow sketch:
+# - Reusable vertical stack workflow for arm64 Ubuntu/ROS/MoveIt images.
+# - Runs core -> build -> dev (cpp-vim) -> ros (ros-vim) -> (moveit, moveit_source)
+#   on native arm64 runners using stack.arm64.dockerfile and -arm64 suffixed tags.
+name: Build Image Stack (arm64)
+on:
+  workflow_call:
+    inputs:
+      ubuntu:
+        required: true
+        type: string
+      ros_distro:
+        required: false
+        type: string
+        default: ""
+      ros_ycm_file:
+        required: false
+        type: string
+        default: ""
+      runner:
+        required: false
+        type: string
+        default: "ubuntu-24.04-arm"
+    secrets:
+      DOCKER_USERNAME:
+        required: true
+      DOCKER_PASSWORD:
+        required: true
+
+jobs:
+  core:
+    uses: ./.github/workflows/build_image.yml
+    with:
+      image_name: "rafa606/ubuntu-core:${{ inputs.ubuntu }}-arm64"
+      file_name: "stack.arm64.dockerfile"
+      target: "core"
+      base_image: "ubuntu:${{ inputs.ubuntu }}"
+      platforms: "linux/arm64"
+      runner: ${{ inputs.runner }}
+      file_triggers: >-
+        ["configfiles/install_ubuntu_core.bash",
+        "configfiles/install_vim_plugins_core.bash",
+        "configfiles/vimrc",
+        "configfiles/after.vim",
+        "configfiles/bashrc",
+        "configfiles/gitconfig"]
+    secrets:
+      DOCKER_USERNAME: ${{ secrets.DOCKER_USERNAME }}
+      DOCKER_PASSWORD: ${{ secrets.DOCKER_PASSWORD }}
+
+  build:
+    needs: core
+    uses: ./.github/workflows/build_image.yml
+    with:
+      image_name: "rafa606/ubuntu-build:${{ inputs.ubuntu }}-arm64"
+      file_name: "stack.arm64.dockerfile"
+      target: "build"
+      base_image: "rafa606/ubuntu-core:${{ inputs.ubuntu }}-arm64"
+      platforms: "linux/arm64"
+      runner: ${{ inputs.runner }}
+      file_triggers: >-
+        ["configfiles/install_ubuntu_build_arm64.bash",
+        "configfiles/install_vim_plugins_build.bash",
+        "configfiles/ctags",
+        "configfiles/cmake_kits.cmake",
+        "configfiles/ycm_extra_conf.py",
+        "configfiles/gdbinit",
+        "configfiles/printers.py",
+        "configfiles/versions/ubuntu-${{ inputs.ubuntu }}-build.bash"]
+    secrets:
+      DOCKER_USERNAME: ${{ secrets.DOCKER_USERNAME }}
+      DOCKER_PASSWORD: ${{ secrets.DOCKER_PASSWORD }}
+
+  dev:
+    needs: build
+    uses: ./.github/workflows/build_image.yml
+    with:
+      image_name: "rafa606/cpp-vim:${{ inputs.ubuntu }}-arm64"
+      file_name: "stack.arm64.dockerfile"
+      target: "dev"
+      base_image: "rafa606/ubuntu-build:${{ inputs.ubuntu }}-arm64"
+      platforms: "linux/arm64"
+      runner: ${{ inputs.runner }}
+      file_triggers: >-
+        ["configfiles/install_ubuntu_dev_arm64.bash",
+        "configfiles/versions/ubuntu-${{ inputs.ubuntu }}-dev.bash"]
+    secrets:
+      DOCKER_USERNAME: ${{ secrets.DOCKER_USERNAME }}
+      DOCKER_PASSWORD: ${{ secrets.DOCKER_PASSWORD }}
+
+  ros:
+    if: ${{ inputs.ros_distro != '' }}
+    needs: dev
+    uses: ./.github/workflows/build_image.yml
+    with:
+      image_name: "rafa606/ros-vim:${{ inputs.ros_distro }}-arm64"
+      file_name: "stack.arm64.dockerfile"
+      target: "ros"
+      base_image: "rafa606/cpp-vim:${{ inputs.ubuntu }}-arm64"
+      ros_distro: "${{ inputs.ros_distro }}"
+      platforms: "linux/arm64"
+      runner: ${{ inputs.runner }}
+      file_triggers: >-
+        ["configfiles/install_ros_packages.bash",
+        "configfiles/install_vim_plugins_ros.bash",
+        "${{ inputs.ros_ycm_file }}",
+        "configfiles/versions/ros-${{ inputs.ros_distro }}.bash"]
+    secrets:
+      DOCKER_USERNAME: ${{ secrets.DOCKER_USERNAME }}
+      DOCKER_PASSWORD: ${{ secrets.DOCKER_PASSWORD }}
+
+  moveit:
+    if: ${{ inputs.ros_distro != '' }}
+    needs: ros
+    uses: ./.github/workflows/build_image.yml
+    with:
+      image_name: "rafa606/moveit-vim:${{ inputs.ros_distro }}-arm64"
+      file_name: "stack.arm64.dockerfile"
+      target: "moveit"
+      base_image: "rafa606/ros-vim:${{ inputs.ros_distro }}-arm64"
+      ros_distro: "${{ inputs.ros_distro }}"
+      platforms: "linux/arm64"
+      runner: ${{ inputs.runner }}
+      file_triggers: '["configfiles/install_moveit_packages.bash"]'
+    secrets:
+      DOCKER_USERNAME: ${{ secrets.DOCKER_USERNAME }}
+      DOCKER_PASSWORD: ${{ secrets.DOCKER_PASSWORD }}
+
+  moveit_source:
+    if: ${{ inputs.ros_distro != '' }}
+    needs: ros
+    uses: ./.github/workflows/build_image.yml
+    with:
+      image_name: "rafa606/moveit-source-vim:${{ inputs.ros_distro }}-arm64"
+      file_name: "stack.arm64.dockerfile"
+      target: "moveit_source"
+      base_image: "rafa606/ros-vim:${{ inputs.ros_distro }}-arm64"
+      ros_distro: "${{ inputs.ros_distro }}"
+      platforms: "linux/arm64"
+      runner: ${{ inputs.runner }}
+      file_triggers: '["configfiles/install_moveit_source_packages.bash"]'
+    secrets:
+      DOCKER_USERNAME: ${{ secrets.DOCKER_USERNAME }}
+      DOCKER_PASSWORD: ${{ secrets.DOCKER_PASSWORD }}

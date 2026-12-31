@@ -33,7 +33,7 @@
 # Local build example:
 #   docker build -f stack.dockerfile --target core \
 #     --build-arg BASEIMAGE=ubuntu:24.04 -t rafa606/ubuntu-core:24.04 .
-ARG BASEIMAGE
+ARG BASEIMAGE=ubuntu:24.04
 
 # hadolint ignore=DL3006
 FROM ${BASEIMAGE} AS core

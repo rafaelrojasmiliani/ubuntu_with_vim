@@ -12,6 +12,7 @@ CORE_APT_PACKAGES=(
 )
 
 BUILD_APT_PACKAGES=(
+    default-jdk-headless
     libasan5
     python3.8-venv
 )

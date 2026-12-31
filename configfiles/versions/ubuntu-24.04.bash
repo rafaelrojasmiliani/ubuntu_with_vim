@@ -12,6 +12,7 @@ CORE_APT_PACKAGES=(
 )
 
 BUILD_APT_PACKAGES=(
+    openjdk-21-jdk-headless
     libasan5
     kotlin
     python3-autopep8

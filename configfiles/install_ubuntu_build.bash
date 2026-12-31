@@ -24,7 +24,6 @@ main() {
             cmake-qt-gui \
             cppcheck-gui \
             cscope \
-            default-jdk \
             exuberant-ctags \
             flawfinder \
             g++ \
@@ -43,7 +42,6 @@ main() {
             libsqlite3-dev \
             libsvgpp-dev \
             libxml2-utils \
-            openjdk-21-jdk \
             patchelf \
             pkg-config \
             pylint \

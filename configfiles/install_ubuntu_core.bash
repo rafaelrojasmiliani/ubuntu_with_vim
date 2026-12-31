@@ -91,7 +91,9 @@ main() {
     echo 'Unattended-Upgrade::Allowed-Origins:: "LP-PPA-mozillateam:${distro_codename}";' |
         tee /etc/apt/apt.conf.d/51unattended-upgrades-firefox
 
-    rm -rf /usr/share/man/* /usr/share/doc/* /usr/share/local/*
+    # Keep the man directories: update-alternatives (e.g. openjdk) fails without them
+    find /usr/share/man ! -type d -delete
+    rm -rf /usr/share/doc/* /usr/share/local/*
     apt-get clean
     rm -rf /var/lib/apt/lists/*
 }

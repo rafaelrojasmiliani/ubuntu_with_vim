@@ -122,7 +122,8 @@ main() {
     cd /
     rm -rf /ruckig
 
-    rm -rf /usr/share/man/*
+    # Keep the man directories: update-alternatives (e.g. openjdk) fails without them
+    find /usr/share/man ! -type d -delete
     rm -rf /usr/share/doc/*
     rm -rf /usr/share/local/*
     apt-get clean

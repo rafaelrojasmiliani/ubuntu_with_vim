@@ -23,7 +23,9 @@ BUILD_APT_PACKAGES=(
     libyaml-cpp-dev
 )
 
-BUILD_PIP_PACKAGES=()
+BUILD_PIP_PACKAGES=(
+    python-ctags3
+)
 
 DEV_APT_PACKAGES=(
     python3-sympy

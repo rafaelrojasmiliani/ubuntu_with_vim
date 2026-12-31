@@ -215,9 +215,11 @@ main() {
     python3 -m venv /opt/python-tools
     /opt/python-tools/bin/pip install --no-cache-dir \
         "rstcheck[sphinx]" \
-        rstfmt
+        rstfmt \
+        fortls
     ln -sf /opt/python-tools/bin/rstcheck /usr/local/bin/rstcheck
     ln -sf /opt/python-tools/bin/rstfmt /usr/local/bin/rstfmt
+    ln -sf /opt/python-tools/bin/fortls /usr/local/bin/fortls
 
     # --------------------------
     # Install GNU GLOBAL tag finder

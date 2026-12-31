@@ -1,19 +1,19 @@
 #!/bin/bash
 
 plugins=(
-    https://github.com/ycm-core/YouCompleteMe.git                    # autocompleter
-    https://github.com/vim-latex/vim-latex.git                       # latex tools
+    https://github.com/ycm-core/YouCompleteMe.git # autocompleter
+    https://github.com/vim-latex/vim-latex.git    # latex tools
     # https://github.com/include-what-you-use/include-what-you-use.git # include what you use
-    https://github.com/preservim/tagbar.git                          # tag bar
-    https://github.com/dense-analysis/ale.git                        # linter
-    https://github.com/puremourning/vimspector.git                   # debugger
-    https://github.com/kkoomen/vim-doge.git                          # automatic documentation generation
-    https://github.com/ilyachur/cmake4vim.git                        # cmake tools
-    https://github.com/liuchengxu/vim-clap.git                       # fuzzy finder
+    https://github.com/preservim/tagbar.git        # tag bar
+    https://github.com/dense-analysis/ale.git      # linter
+    https://github.com/puremourning/vimspector.git # debugger
+    https://github.com/kkoomen/vim-doge.git        # automatic documentation generation
+    https://github.com/ilyachur/cmake4vim.git      # cmake tools
+    https://github.com/liuchengxu/vim-clap.git     # fuzzy finder
     # https://github.com/liuchengxu/vista.vim                        # tag viewer
-    https://github.com/stevearc/vim-arduino.git                      # arduino interface
+    https://github.com/stevearc/vim-arduino.git # arduino interface
     https://github.com/ilyachur/gtest-vim
-    https://github.com/Yohannfra/Vim-Goto-Header.git                 # switch between header and source
+    https://github.com/Yohannfra/Vim-Goto-Header.git # switch between header and source
     https://github.com/udalov/kotlin-vim.git
     https://github.com/ludovicchabant/vim-gutentags.git
     https://github.com/skywind3000/gutentags_plus.git
@@ -41,12 +41,19 @@ main() {
             --enable-c --enable-cpp --enable-python --sudo
 
     # --------------  youcompleteme
+    # YCM builds its mrab-regex submodule with setup.py, which requires
+    # setuptools > 77.0.3 (PEP 639 license expression). Use a temporary copy
+    # via PYTHONPATH so apt-managed python3-setuptools stays untouched.
     cd /etc/vim/bundle/YouCompleteMe
+    ycm_build_deps=$(mktemp -d)
     if [[ ${DISTRIB_RELEASE%%.*} -lt 24 ]]; then
         git checkout legacy-vim-8.2
+    else
+        pip3 install --no-cache-dir --target "$ycm_build_deps" "setuptools>77.0.3"
     fi
     git submodule update --init --recursive &&
-        python3 install.py --java-completer --clangd-completer --force-sudo
+        PYTHONPATH="$ycm_build_deps" python3 install.py --java-completer --clangd-completer --force-sudo --verbose
+    rm -rf "$ycm_build_deps"
 
     YCMC=$(find /etc/vim/bundle/YouCompleteMe/third_party/ycmd/ -name 'ycm_c*.so')
     patchelf --set-rpath "/etc/vim/bundle/YouCompleteMe/third_party/ycmd/third_party/clang/lib" "$YCMC"
@@ -62,8 +69,6 @@ main() {
     git clone https://github.com/ycm-core/lsp-examples.git
     cd lsp-examples
     python3 ./install.py --enable-bash --enable-cmake --enable-docker
-
-    pip3 install --no-cache-dir fortls python-ctags3
 
     # --------------  dev dotfiles
     cp "${SCRIPT_DIR}/ctags" /etc/vim/

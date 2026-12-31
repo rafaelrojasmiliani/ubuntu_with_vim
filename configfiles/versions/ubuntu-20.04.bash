@@ -23,6 +23,7 @@ BUILD_PIP_PACKAGES=(
     flask
     pip
     bashate
+    python-ctags3
 )
 
 DEV_APT_PACKAGES=(

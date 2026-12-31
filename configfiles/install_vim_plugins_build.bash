@@ -42,14 +42,16 @@ main() {
 
     # --------------  youcompleteme
     # YCM builds its mrab-regex submodule with setup.py, which requires
-    # setuptools > 77.0.3 (PEP 639 license expression). Use a temporary copy
-    # via PYTHONPATH so apt-managed python3-setuptools stays untouched.
+    # setuptools > 77.0.3 (PEP 639 license expression), which in turn requires
+    # packaging >= 24.2. Use temporary copies via PYTHONPATH so the apt-managed
+    # versions stay untouched.
     cd /etc/vim/bundle/YouCompleteMe
     ycm_build_deps=$(mktemp -d)
     if [[ ${DISTRIB_RELEASE%%.*} -lt 24 ]]; then
         git checkout legacy-vim-8.2
     else
-        pip3 install --no-cache-dir --target "$ycm_build_deps" "setuptools>77.0.3"
+        pip3 install --no-cache-dir --target "$ycm_build_deps" \
+            "setuptools>77.0.3" "packaging>=24.2"
     fi
     git submodule update --init --recursive &&
         PYTHONPATH="$ycm_build_deps" python3 install.py --java-completer --clangd-completer --force-sudo --verbose
